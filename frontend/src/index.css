@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+/*
+ * Aereovia — design tokens (Tailwind CSS v4 @theme).
+ * Visual identity: "technical operations console" — Swiss-minimal,
+ * hairline borders, flat surfaces, mono data typography, no soft shadows.
+ *
+ * Palette (project identity):
+ *   canvas  #F4F4F1  warm paper + dot grid
+ *   surface #FFFFFF  flat panels
+ *   primary #142B4A  dark blue (sidebar, headings)
+ *   accent  #2563EB  cobalt (actions, active states)
+ *   success #16A34A / warning #F59E0B / danger #DC2626
+ */
+@theme {
+  --color-canvas: #f4f4f1;
+  --color-surface: #ffffff;
+  --color-primary: #142b4a;
+  --color-primary-soft: #1d3a63;
+  --color-accent: #2563eb;
+  --color-accent-soft: #dbeafe;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #dc2626;
+  --color-ink: #1e293b;
+  --color-ink-soft: #64748b;
+  --color-line: #dfe3ea;
+  --color-line-soft: #eef1f5;
+
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(circle, #d9dde5 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Signature canvas: subtle aviation-chart dot grid */
+.app-canvas {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(circle, #d9dde5 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7cedb;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a4aeba;
+}
+
+/*
+ * MapLibre GL integration (3D terrain maps).
+ * Stacked below application modals via wrapper stacking context.
+ */
+.maplibregl-map {
+  height: 100%;
+  width: 100%;
+  font: inherit;
+}
+.maplibregl-ctrl-attrib {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.82);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-ink-soft);
+}
+.maplibregl-ctrl-group {
+  border-radius: 3px;
+}
+.maplibregl-popup-content {
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  box-shadow: none;
+  padding: 10px 12px;
+  font-size: 11px;
+}
+.maplibregl-popup-tip {
+  border-top-color: #fff;
+}
+
+/* Custom map marker pins (DOM elements attached to MapLibre markers) */
+.av-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 3px;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 5px rgba(20, 43, 74, 0.45);
+  color: #ffffff;
+  background: #2563eb;
+  cursor: default;
+}
+.av-marker--origin {
+  background: #2563eb;
+}
+.av-marker--destination {
+  background: #dc2626;
+}
+.av-marker--aircraft {
+  background: #142b4a;
+}
+.av-marker svg {
+  width: 14px;
+  height: 14px;
+}
+.av-marker__label {
+  position: absolute;
+  top: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  padding: 1px 5px;
+  pointer-events: none;
+}
+.av-marker__telemetry {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #e8edf5;
+  background: rgba(20, 43, 74, 0.92);
+  border: 1px solid rgba(217, 226, 237, 0.35);
+  border-radius: 2px;
+  padding: 1.5px 5px;
+  pointer-events: none;
+}
+.av-marker__telemetry b {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.av-marker--pulse::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(37, 99, 235, 0.55);
+  animation: av-pulse 1.6s ease-out infinite;
+}
+@keyframes av-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+/* Top navigation: hidden horizontal scrollbar (scrollable section buttons) */
+.av-nav-scroll {
+  scrollbar-width: none;
+}
+.av-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Selection and focus accents */
+::selection {
+  background: var(--color-accent-soft);
+}

@@ -1,0 +1,49 @@
+# Docker Compose for local development of the Aereovia platform.
+# Usage: docker compose up --build
+# NOTE: prepared for the project stack; not validated on machines without Docker.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: aereovia-db
+    environment:
+      POSTGRES_USER: aereovia
+      POSTGRES_PASSWORD: aereovia
+      POSTGRES_DB: aereovia
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aereovia -d aereovia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: aereovia-backend
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://aereovia:aereovia@db:5432/aereovia
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: aereovia-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,116 @@
+import type { SupplyRequest } from "../types";
+import { DESTINATION_LOCATION } from "./locations";
+
+/** DEMO DATA — fictional supply requests for the prototype. */
+export const REQUESTS: SupplyRequest[] = [
+  {
+    id: "req-081",
+    code: "SOL-2026-081",
+    createdAt: "2026-12-22T09:12:00",
+    createdBy: "Dra. Laura Gómez (Hospital Nazareth)",
+    priority: "high",
+    status: "pending",
+    items: [
+      { medicineId: "med-001", medicineCode: "MED-001", medicineName: "Acetaminofén 500 mg", quantity: 150, unitWeightKg: 0.02 },
+      { medicineId: "med-010", medicineCode: "MED-010", medicineName: "Loratadina 10 mg", quantity: 60, unitWeightKg: 0.012 },
+    ],
+    destinationId: DESTINATION_LOCATION.id,
+    notes: "Reposición programada de consulta externa.",
+  },
+  {
+    id: "req-082",
+    code: "SOL-2026-082",
+    createdAt: "2026-12-21T15:40:00",
+    createdBy: "Sandra Villalba (Almacén origen)",
+    priority: "medium",
+    status: "approved",
+    items: [
+      { medicineId: "med-003", medicineCode: "MED-003", medicineName: "Amoxicilina 500 mg", quantity: 40, unitWeightKg: 0.012 },
+      { medicineId: "med-002", medicineCode: "MED-002", medicineName: "Ibuprofeno 400 mg", quantity: 50, unitWeightKg: 0.016 },
+      { medicineId: "med-009", medicineCode: "MED-009", medicineName: "Diclofenaco gel 1%", quantity: 30, unitWeightKg: 0.07 },
+    ],
+    destinationId: DESTINATION_LOCATION.id,
+  },
+  {
+    id: "req-083",
+    code: "SOL-2026-083",
+    createdAt: "2026-12-23T08:05:00",
+    createdBy: "Dra. Laura Gómez (Hospital Nazareth)",
+    priority: "urgent",
+    status: "planning",
+    items: [
+      { medicineId: "med-004", medicineCode: "MED-004", medicineName: "Suero fisiológico 0.9%", quantity: 8, unitWeightKg: 0.55 },
+      { medicineId: "med-001", medicineCode: "MED-001", medicineName: "Acetaminofén 500 mg", quantity: 50, unitWeightKg: 0.02 },
+    ],
+    destinationId: DESTINATION_LOCATION.id,
+    notes: "Carga combinada de soluciones y analgésicos (peso estimado 5.3 kg).",
+  },
+  {
+    id: "req-084",
+    code: "SOL-2026-084",
+    createdAt: "2026-12-24T11:25:00",
+    createdBy: "Camilo Reyes (Planificación)",
+    priority: "high",
+    status: "in_transit",
+    items: [
+      { medicineId: "med-006", medicineCode: "MED-006", medicineName: "Metformina 850 mg", quantity: 80, unitWeightKg: 0.018 },
+      { medicineId: "med-007", medicineCode: "MED-007", medicineName: "Losartán 50 mg", quantity: 60, unitWeightKg: 0.018 },
+    ],
+    destinationId: DESTINATION_LOCATION.id,
+    notes: "Misión MIS-2026-109 en curso (simulada).",
+  },
+  {
+    id: "req-085",
+    code: "SOL-2026-085",
+    createdAt: "2026-12-18T10:00:00",
+    createdBy: "Sandra Villalba (Almacén origen)",
+    priority: "medium",
+    status: "received",
+    items: [
+      { medicineId: "med-001", medicineCode: "MED-001", medicineName: "Acetaminofén 500 mg", quantity: 200, unitWeightKg: 0.02 },
+      { medicineId: "med-010", medicineCode: "MED-010", medicineName: "Loratadina 10 mg", quantity: 40, unitWeightKg: 0.012 },
+    ],
+    destinationId: DESTINATION_LOCATION.id,
+    notes: "Recepción confirmada por el Hospital de Nazareth.",
+  },
+  {
+    id: "req-086",
+    code: "SOL-2026-086",
+    createdAt: "2026-12-19T16:30:00",
+    createdBy: "Julián Mora (Auditoría)",
+    priority: "low",
+    status: "cancelled",
+    items: [
+      { medicineId: "med-012", medicineCode: "MED-012", medicineName: "Diazepam 5 mg", quantity: 30, unitWeightKg: 0.01 },
+    ],
+    destinationId: DESTINATION_LOCATION.id,
+    notes: "Cancelada: medicación disponible en stock local.",
+  },
+  {
+    id: "req-087",
+    code: "SOL-2026-087",
+    createdAt: "2026-12-24T14:10:00",
+    createdBy: "Dra. Laura Gómez (Hospital Nazareth)",
+    priority: "medium",
+    status: "pending",
+    items: [
+      { medicineId: "med-005", medicineCode: "MED-005", medicineName: "Salbutamol inhalador 100 µg", quantity: 25, unitWeightKg: 0.03 },
+      { medicineId: "med-002", medicineCode: "MED-002", medicineName: "Ibuprofeno 400 mg", quantity: 40, unitWeightKg: 0.016 },
+    ],
+    destinationId: DESTINATION_LOCATION.id,
+  },
+  {
+    id: "req-088",
+    code: "SOL-2026-088",
+    createdAt: "2026-12-23T17:55:00",
+    createdBy: "Camilo Reyes (Planificación)",
+    priority: "urgent",
+    status: "approved",
+    items: [
+      { medicineId: "med-011", medicineCode: "MED-011", medicineName: "Glucosa 5%", quantity: 10, unitWeightKg: 0.3 },
+      { medicineId: "med-009", medicineCode: "MED-009", medicineName: "Diclofenaco gel 1%", quantity: 20, unitWeightKg: 0.07 },
+    ],
+    destinationId: DESTINATION_LOCATION.id,
+    notes: "Carga ligera urgente (< 4 kg).",
+  },
+];

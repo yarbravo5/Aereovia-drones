@@ -1,0 +1,1 @@
+"""Aereovia backend application package."""
