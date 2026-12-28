@@ -24,12 +24,12 @@ function Metric({
   value: string;
 }) {
   return (
-    <div className="rounded-[3px] bg-canvas p-3">
-      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-ink-soft">
-        <Icon size={12} />
+    <div className="bg-surface p-3">
+      <p className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink-soft">
+        <Icon size={11} className="shrink-0" />
         {label}
-      </div>
-      <p className="mt-1 text-sm font-bold text-ink">{value}</p>
+      </p>
+      <p className="mt-1.5 font-mono text-base font-bold leading-none text-ink">{value}</p>
     </div>
   );
 }
@@ -64,6 +64,7 @@ export function TelemetryPanel({
 }: TelemetryPanelProps) {
   const statusConfig = SIM_STATUS_CONFIG[status];
   const remainingSimSec = Math.max(0, totalSimSec - elapsedSimSec);
+  const pct = Math.round(progress * 100);
 
   return (
     <Card>
@@ -73,28 +74,39 @@ export function TelemetryPanel({
         action={<Badge tone={statusConfig.tone} dot>{statusConfig.label}</Badge>}
       />
       <CardContent className="space-y-4">
-        <ProgressBar value={progress * 100} label="Progreso de la misión" showValue tone="accent" />
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-soft">
+              Progreso de la misión
+            </p>
+            <p className="font-mono text-2xl font-bold leading-none text-ink">
+              {pct}
+              <span className="ml-0.5 font-mono text-xs font-normal text-ink-soft">%</span>
+            </p>
+          </div>
+          <div className="mt-2">
+            <ProgressBar value={pct} tone="accent" />
+          </div>
+        </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
           <Metric icon={MapPin} label="Recorrido" value={formatKm(distanceTraveledKm)} />
           <Metric icon={MapPin} label="Restante" value={formatKm(distanceRemainingKm)} />
-          <Metric icon={Gauge} label="Velocidad estimada" value={`${Math.round(cruiseSpeedKmh)} km/h`} />
+          <Metric icon={Gauge} label="Velocidad" value={`${Math.round(cruiseSpeedKmh)} km/h`} />
           <Metric icon={Timer} label="Tiempo simulado" value={formatClock(elapsedSimSec)} />
-          <Metric icon={Clock} label="Tiempo restante (sim.)" value={formatClock(remainingSimSec)} />
-          <Metric icon={MapPin} label="Ruta total" value={formatKm(totalDistanceKm)} />
+          <Metric icon={Clock} label="Falta (sim.)" value={formatClock(remainingSimSec)} />
           <Metric icon={Signal} label="Señal del enlace" value={`${Math.round(signalPct)} %`} />
         </div>
 
-        <div className="rounded-[3px] border border-line p-3">
+        <div className="rounded-lg border border-line p-3.5">
           <ProgressBar
             value={batteryPct}
             label="Batería estimada"
             showValue
             tone={toneFromBattery(batteryPct)}
           />
-          <p className="mt-1.5 text-[10px] text-ink-soft">
-            Descarga lineal sobre la autonomía nominal · duración estimada{" "}
-            {formatDuration(totalSimSec / 60)} · carga {formatWeight(payloadKg)}
+          <p className="mt-2 font-mono text-[9px] uppercase leading-relaxed tracking-[0.08em] text-ink-soft">
+            Descarga lineal · duración {formatDuration(totalSimSec / 60)} · carga {formatWeight(payloadKg)} · ruta {formatKm(totalDistanceKm)}
           </p>
         </div>
       </CardContent>

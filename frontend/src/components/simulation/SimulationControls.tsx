@@ -12,7 +12,7 @@ interface SimulationControlsProps {
   onReset: () => void;
 }
 
-/** Simulation playback controls (demo interactions). */
+/** Simulation playback controls — the primary action for each state stands out. */
 export function SimulationControls({
   status,
   onStart,
@@ -23,31 +23,45 @@ export function SimulationControls({
 }: SimulationControlsProps) {
   return (
     <Card>
-      <CardHeader title="Controles de la simulación" description="Escala temporal demo: 1 s real = 60 s simulados" />
-      <CardContent>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Button variant="primary" disabled={status !== "idle"} onClick={onStart}>
-            <Play size={15} />
-            Iniciar
+      <CardHeader
+        title="Controles"
+        description="Escala temporal demo: 1 s real = 60 s simulados"
+      />
+      <CardContent className="space-y-2">
+        {status === "idle" ? (
+          <Button variant="primary" className="h-10 w-full" onClick={onStart}>
+            <Play size={16} />
+            Iniciar simulación
           </Button>
-          <Button variant="secondary" disabled={status !== "running"} onClick={onPause}>
-            <Pause size={15} />
-            Pausar
-          </Button>
-          <Button variant="secondary" disabled={status !== "paused"} onClick={onResume}>
-            <Play size={15} />
-            Reanudar
-          </Button>
-          <Button
-            variant="danger"
-            disabled={status !== "running" && status !== "paused"}
-            onClick={onFinish}
-          >
-            <Square size={15} />
-            Finalizar
-          </Button>
-        </div>
-        <Button variant="outline" className="mt-2 w-full" disabled={status === "idle"} onClick={onReset}>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {status === "running" ? (
+              <Button variant="secondary" onClick={onPause}>
+                <Pause size={15} />
+                Pausar
+              </Button>
+            ) : (
+              <Button variant="primary" disabled={status === "finished"} onClick={onResume}>
+                <Play size={15} />
+                Reanudar
+              </Button>
+            )}
+            <Button
+              variant="danger"
+              disabled={status === "finished"}
+              onClick={onFinish}
+            >
+              <Square size={15} />
+              Finalizar
+            </Button>
+          </div>
+        )}
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={status === "idle"}
+          onClick={onReset}
+        >
           <RotateCcw size={15} />
           Reiniciar demo
         </Button>
