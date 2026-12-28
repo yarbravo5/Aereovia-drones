@@ -5,8 +5,14 @@ import {
   Marker,
   NavigationControl,
   Popup,
+  setWorkerUrl,
 } from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+
+// MapLibre v6 requires an explicit worker URL under bundlers (Vite).
+// Without it the map worker fails to load and the canvas stays blank.
+setWorkerUrl(workerUrl);
 import type { LatLng, ScenarioLocation } from "../../types";
 import { haversineKm, interpolate } from "../../utils/geo";
 
@@ -105,11 +111,10 @@ function makePolyline(attrs: Record<string, string>): SVGPolylineElement {
  *
  * - Interactive maps: 3D perspective (pitch 52, bearing -18), zoom derived
  *   from the container size and corrected for pitch foreshortening.
- * - Dashboard 2D preview: top-down view where the corridor is ROTATED to run
- *   diagonally across the wide banner (origin on the left, destination on
- *   the right), which multiplies the usable route size. The pixel budget
- *   reserves horizontal margins for the end markers and their labels and a
- *   vertical budget for the pins plus the hanging labels.
+ * - Dashboard 2D preview: diagonal corridor view (origin on the left,
+ *   destination on the right) with pixel budgets reserving margins for
+ *   the end pins and their hanging labels on both axes.
+
  */
 function computeScenarioCamera(
   origin: ScenarioLocation,
@@ -126,15 +131,16 @@ function computeScenarioCamera(
 
   if (!interactive) {
     // --- Dashboard 2D preview: diagonal corridor framing ---
-    // Desired route screen bearing (~75 deg: left to right, slightly tilted).
+    // Rotates the map so the corridor runs left-to-right across the wide
+    // banner (origin on the left, destination on the right), mirroring the
+    // route hero rendered above it. Pixel budgets reserve margins on both
+    // axes for the end pins and their hanging labels.
     const thetaDeg = 75;
     const theta = (thetaDeg * Math.PI) / 180;
-    // Geographic bearing of the route (degrees from north).
     const dLng = (destination.lng - origin.lng) * cosLat;
     const dLat = destination.lat - origin.lat;
     const routeBearing = (Math.atan2(dLng, dLat) * 180) / Math.PI;
     const bearing = routeBearing - thetaDeg;
-    // Pixel budgets: generous margins on both axes so the end pins AND their
     const hBudget = Math.max(120, containerWidth - 220);
     const vBudget = Math.max(60, containerHeight - 220);
     const spanPx = Math.min(hBudget / Math.sin(theta), vBudget / Math.cos(theta));
@@ -291,6 +297,21 @@ export function MapView({
       console.error("[MapView] MapLibre error:", (e as { error?: unknown }).error ?? e);
     });
 
+    // --- Dashboard preview framing: diagonal corridor camera ---
+    // Deterministic framing recomputed from the live container size, so
+    // both end pins and their labels always stay inside the viewport.
+    const framePreview = (): void => {
+      map.jumpTo(
+        computeScenarioCamera(
+          origin,
+          destination,
+          false,
+          inner.clientWidth || 800,
+          inner.clientHeight || 420,
+        ),
+      );
+    };
+
     // --- Route overlay (SVG, independent of the style lifecycle) ---
     const svg = document.createElementNS(SVG_NS, "svg") as SVGSVGElement;
     svg.style.position = "absolute";
@@ -369,22 +390,31 @@ export function MapView({
     updateRouteRef.current = updateRoute;
 
     const onResize = (): void => {
-      // Re-frame if the container was measured while hidden.
-      const refreshed = computeScenarioCamera(
-        origin,
-        destination,
-        interactive,
-        inner.clientWidth || 800,
-        inner.clientHeight || 420,
-      );
-      if (Math.abs(refreshed.zoom - camera.zoom) > 0.05) {
-        map.jumpTo(refreshed);
+      if (!interactive) {
+        // Preview: always re-frame to the current container size.
+        framePreview();
+      } else {
+        // Re-frame if the container was measured while hidden.
+        const refreshed = computeScenarioCamera(
+          origin,
+          destination,
+          interactive,
+          inner.clientWidth || 800,
+          inner.clientHeight || 420,
+        );
+        if (Math.abs(refreshed.zoom - camera.zoom) > 0.05) {
+          map.jumpTo(refreshed);
+        }
       }
       updateRoute();
     };
 
     map.on("move", updateRoute);
     map.on("resize", onResize);
+    if (!interactive) {
+      // Preview: frame via fitBounds so both end pins are always in view.
+      framePreview();
+    }
     updateRoute();
 
     // --- Scenario point markers (DOM, immediate — no style dependency) ---
