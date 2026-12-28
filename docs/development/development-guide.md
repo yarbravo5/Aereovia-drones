@@ -10,8 +10,8 @@ Cómo instalar y ejecutar el frontend y el backend en desarrollo local.
 | npm | 10 (probado: 11) | `npm --version` |
 | Python | 3.12+ (probado: 3.14) | `py --version` |
 | Git | 2.40+ | `git --version` |
-| PostgreSQL | 16 (solo Fase 2+) | `psql --version` |
-| Docker (opcional) | 24+ | `docker --version` |
+| PostgreSQL | 16+ (nativo: 18.4 en puerto 5433; o vía Docker) | `psql --version` |
+| Docker Desktop | 24+ (opcional; ver §5) | `docker --version` |
 
 ## 2. Estructura del repositorio
 
@@ -63,12 +63,18 @@ copy .env.example .env
 # editar .env con los valores locales (no usar credenciales reales)
 ```
 
+En esta máquina `.env` ya está creado: apunta a la base nativa (`localhost:5433`,
+ver §5.3). Si se cambia a la db Dockerizada, usar el puerto `5432`.
+
 ### 3.4 Ejecutar el servidor
 
 ```powershell
 # desde backend/ (venv activado)
 uvicorn app.main:app --reload --port 8000
 ```
+
+Desde la raíz del repositorio: `npm run dev` arranca backend y frontend
+juntos (ver §5).
 
 - API: `http://127.0.0.1:8000`
 - Documentación interactiva: `http://127.0.0.1:8000/docs`
@@ -97,17 +103,85 @@ levantarse en paralelo.
 **Nota sobre tiles del mapa:** MapLibre GL usa tiles raster de OpenStreetMap (respaldo satelital Esri); se necesita conexión
 a internet para ver el fondo del mapa (los marcadores funcionan igual).
 
-## 5. Docker Compose (opcional)
+## 5. Docker Compose (base de datos y perfiles)
+
+Los servicios se organizan con perfiles para adaptar el stack al flujo de
+trabajo:
+
+| Comando | Qué levanta | Uso típico |
+|---|---|---|
+| `docker compose up -d` | Solo PostgreSQL (`localhost:5432`) | Dev local: base en Docker + `npm run dev` (raíz) |
+| `docker compose --profile backend up -d` | PostgreSQL + backend (`localhost:8000`) | Evitar el venv local (ver §3.1) |
+| `docker compose --profile full up -d --build` | Todo el stack (frontend nginx en `localhost:3000`) | Demo / prueba integrada |
+| `docker compose --profile full down` | Detiene y elimina todo | Limpieza completa |
+| `docker compose down` | Detiene solo la db | Limpieza de desarrollo |
+
+Credenciales de la base de datos (desarrollo): usuario `aereovia`, password
+`aereovia`, base `aereovia`, puerto `5432`. El volumen `pgdata` persiste los
+datos entre reinicios.
+
+### 5.1 Flujo recomendado (DB en Docker + apps locales)
 
 ```powershell
-docker compose up --build
+# Terminal 0 - base de datos
+docker compose up -d
+
+# Terminal 1 - backend + frontend (desde la raíz del repositorio)
+npm run dev
 ```
 
-| Servicio | URL |
-|---|---|
-| frontend | http://localhost:3000 |
-| backend | http://localhost:8000/docs |
-| postgres | localhost:5432 (aereovia/aereovia) |
+`backend/.env` debe apuntar al puerto correcto: `localhost:5433` para la base
+nativa (§5.3, flujo actual) o `localhost:5432` para la Dockerizada. El proxy
+de Vite (`/api` → `http://localhost:8000`) funciona igual con el backend
+local o en Docker (el compose expone el puerto 8000).
+
+### 5.2 Estado de Docker en esta máquina
+
+Docker Desktop no está instalado y C: quedó con poco espacio libre, así que
+por ahora el proyecto corre **sin Docker** (ver §5.3). El setup con perfiles
+queda listo para el día en que se instale Docker Desktop:
+
+```powershell
+docker compose config      # valida el YAML y los perfiles
+docker compose up -d       # levanta la base de datos (puerto 5432)
+```
+
+### 5.3 Sin Docker: PostgreSQL 18 nativo (flujo actual)
+
+Esta máquina tiene PostgreSQL 18.4 instalado como servicio de Windows
+(`postgresql-x64-18`), escuchando en el **puerto 5433** (configurado en
+`C:\Program Files\PostgreSQL\18\data\postgresql.conf`
+con una futura db Dockerizada (que usaría el 5432).
+
+Crear usuario y base (una sola vez; pide la contraseña de `postgres`):
+
+```powershell
+# desde la raíz del repositorio
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -U postgres -p 5433 -f "database\scripts\create-aereovia.sql"
+```
+
+El script es idempotente; hace esto:
+
+```sql
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'aereovia') THEN
+    CREATE ROLE aereovia LOGIN PASSWORD 'aereovia';
+  END IF;
+END $$;
+ALTER ROLE aereovia LOGIN PASSWORD 'aereovia';
+SELECT 'CREATE DATABASE aereovia OWNER aereovia'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'aereovia')\gexec
+```
+
+Flujo diario (sin Docker):
+
+```powershell
+# backend + frontend (desde la raíz; backend/.env apunta a localhost:5433)
+npm run dev
+```
+
+Para volver a la db Dockerizada en el futuro: cambiar el puerto en
+`backend/.env` de `5433` a `5432`.
 
 ## 6. Flujo de trabajo con Git
 
@@ -133,3 +207,5 @@ git push -u origin feature/<nombre>
 | Vite falla con error de JSON tras `npm install` | BOM en `package.json` | Reescribir el archivo sin BOM (UTF-8) |
 | Mapa sin fondo | Sin internet (tiles OSM) | Verificar conexión; los datos siguen funcionando |
 | `npm` bloquea scripts de esbuild | Política allow-scripts | `npm approve-scripts esbuild` si el build falla |
+| `docker` no se reconoce | Docker Desktop no instalado o fuera de PATH | Instalar Docker Desktop y reiniciar la terminal |
+| `docker compose up` levanta solo la db | Comportamiento esperado (perfiles) | Ver §5 |

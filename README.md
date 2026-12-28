@@ -25,9 +25,9 @@ navegación.
 | Monorepo (frontend + backend + docs + infra) | ✅ Estructurado |
 | Frontend navegable (9 pantallas, datos demo) | ✅ Compila y arranca |
 | Backend FastAPI modular con `/api/v1` y `/health` | ✅ Arranca; módulos con stubs 501 |
-| Base de datos PostgreSQL | ⏳ Modelos preparados (Fase 2) |
+| Base de datos PostgreSQL | ✅ Instancia dev activa (nativa, puerto 5433); modelos en Fase 2 |
 | Autenticación JWT | ⏳ Preparada (Fase 2) |
-| Docker Compose | 📄 Archivos preparados (no validados en esta máquina) |
+| Docker Compose (perfiles dev) | 📄 Listo; falta validar con Docker Desktop instalado |
 
 Las pantallas funcionan con **datos ficticios en memoria**; ninguna operación
 persiste realmente.
@@ -79,17 +79,80 @@ cd frontend
 npm install
 ```
 
+## Alta de nuevo desarrollador (una vez por máquina)
+
+1. **Prerrequisitos**: Node.js 20+, Python 3.12+ (comando `py`) y PostgreSQL
+   (nativo o Docker). Detalle en la
+   [guía de desarrollo](docs/development/development-guide.md) (§1-3).
+2. **Frontend**: `cd frontend && npm install && cd ..`
+3. **Backend (venv)**:
+   ```powershell
+   cd backend
+   py -m venv .venv
+   .venv\Scripts\python -m pip install -r requirements.txt
+   cd ..
+   ```
+   (Si `py -m venv` falla con `WinError 2`, ver guía §3.1.)
+4. **Variables de entorno**: `copy backend\.env.example backend\.env` y ajustar
+   el puerto de `DATABASE_URL` según tu PostgreSQL.
+5. **Base de datos (sin Docker)**:
+   ```powershell
+   psql -U postgres -p <puerto> -f "database\scripts\create-aereovia.sql"
+   ```
+   Script idempotente: crea rol `aereovia` y base `aereovia`. Con Docker,
+   `docker compose up -d` la crea sola (omitir este paso).
+6. **Arrancar todo**: `npm run dev`
+
 ## Ejecución
 
-```powershell
-# Terminal 1 — backend (http://127.0.0.1:8000/docs)
-cd backend && uvicorn app.main:app --reload --port 8000
+### Arranque rápido (recomendado)
 
-# Terminal 2 — frontend (http://localhost:5173)
-cd frontend && npm run dev
+Tras el alta inicial (sección anterior), desde la raíz del repositorio:
+
+```powershell
+docker compose up -d     # solo si la base no es PostgreSQL nativo
+npm run dev              # backend (:8000) + frontend (:5173), recarga en vivo
 ```
 
-Con Docker (opcional): `docker compose up --build` → frontend en `http://localhost:3000`.
+`npm run dev` arranca ambos procesos con salida prefijada (`[api]`, `[web]`),
+verifica la conexión a PostgreSQL (`[db]`) y se detiene por completo con
+Ctrl+C. Variantes: `npm run dev:web` / `npm run dev:api`.
+
+El backend local se conecta a la base mediante `DATABASE_URL` en
+`backend/.env` (puerto `5432` Docker o `5433` nativo).
+
+### Sin venv local (backend en Docker)
+
+Si el venv de Python no puede crearse (ver
+[docs/development/development-guide.md](docs/development/development-guide.md),
+sección 3.1), el backend puede correr también en Docker:
+
+```powershell
+docker compose --profile backend up -d     # db + backend
+npm run dev:web                       # el proxy de Vite (/api) funciona igual
+```
+
+### Stack completo en Docker
+
+```powershell
+docker compose --profile full up -d --build   # frontend: http://localhost:3000
+```
+
+### Perfiles de Docker Compose
+
+| Comando | Qué levanta |
+|---|---|
+| `docker compose up -d` | Solo PostgreSQL |
+| `docker compose --profile backend up -d` | PostgreSQL + backend |
+| `docker compose --profile full up -d --build` | PostgreSQL + backend + frontend (nginx) |
+| `docker compose --profile full down` | Detiene y elimina todo el stack |
+
+### Sin Docker (PostgreSQL nativo)
+
+Si Docker no está disponible, la base puede ser una instalación local de
+PostgreSQL. En esta máquina: servicio `postgresql-x64-18`, **puerto 5433**;
+creación de usuario/base y flujo diario en
+[docs/development/development-guide.md](docs/development/development-guide.md), §5.3. Una vez creada la base, `npm run dev` levanta todo igual.
 
 ## Documentación
 
