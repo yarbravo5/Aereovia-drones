@@ -1,23 +1,66 @@
 import { useMemo, useState } from "react";
-import { ClipboardList, Eye, Search } from "lucide-react";
+import { ChevronRight, ClipboardList, Search, Inbox } from "lucide-react";
 import type { RequestStatus, SupplyRequest } from "../../types";
 import { useMockData } from "../../contexts/MockDataContext";
 import { REQUEST_STATUS } from "../../utils/statusMaps";
 import { formatDate } from "../../utils/format";
 import { PageHeader, DemoBanner } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
-import { Input, Select } from "../../components/ui/Input";
-import { EmptyRow, Table, TableWrapper, TBody, TD, THead, TR } from "../../components/ui/Table";
+import { Input } from "../../components/ui/Input";
 import { StatusBadge } from "../../components/ui/Badge";
 import { RequestForm } from "../../components/requests/RequestForm";
 import { RequestDetail } from "../../components/requests/RequestDetail";
 
+const STATUS_ORDER: (RequestStatus | "all")[] = [
+  "all",
+  "pending",
+  "approved",
+  "planning",
+  "in_transit",
+  "received",
+  "cancelled",
+];
+
+const STATUS_DOT: Record<RequestStatus | "all", string> = {
+  all: "bg-primary",
+  pending: "bg-warning",
+  approved: "bg-blue-500",
+  planning: "bg-violet-500",
+  in_transit: "bg-accent",
+  received: "bg-success",
+  cancelled: "bg-danger",
+};
+
+const STATUS_EDGE: Record<RequestStatus, string> = {
+  pending: "bg-warning",
+  approved: "bg-blue-500",
+  planning: "bg-violet-500",
+  in_transit: "bg-accent",
+  received: "bg-success",
+  cancelled: "bg-danger",
+};
+
+/** Requests screen — status summary strip + request card grid. */
 export default function RequestsPage() {
   const { requests } = useMockData();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<RequestStatus | "all">("all");
   const [formOpen, setFormOpen] = useState(false);
   const [selected, setSelected] = useState<SupplyRequest | null>(null);
+
+  const counts = useMemo(() => {
+    const acc: Record<RequestStatus | "all", number> = {
+      all: requests.length,
+      pending: 0,
+      approved: 0,
+      planning: 0,
+      in_transit: 0,
+      received: 0,
+      cancelled: 0,
+    };
+    for (const r of requests) acc[r.status] += 1;
+    return acc;
+  }, [requests]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -50,8 +93,33 @@ export default function RequestsPage() {
         En planificación → En transporte simulado → Recibida (o Cancelada). Sin persistencia real.
       </DemoBanner>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[220px] flex-1">
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4 lg:grid-cols-7">
+        {STATUS_ORDER.map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setStatusFilter((f) => (f === key ? "all" : key))}
+            className={`flex items-center gap-2.5 bg-surface px-3.5 py-3 text-left transition-colors ${
+              statusFilter === key ? "bg-accent-soft/50" : "hover:bg-canvas/80"
+            }`}
+          >
+            <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[key]}`} />
+            <span className="min-w-0">
+              <span className={`block font-mono text-base font-bold leading-none ${
+                statusFilter === key ? "text-accent" : "text-ink"
+              }`}>
+                {counts[key]}
+              </span>
+              <span className="mt-1 block truncate font-mono text-[9px] uppercase tracking-[0.08em] text-ink-soft">
+                {key === "all" ? "Todas" : REQUEST_STATUS[key].label}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mb-4">
+        <div className="relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
             value={search}
@@ -60,65 +128,72 @@ export default function RequestsPage() {
             className="pl-9"
           />
         </div>
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as RequestStatus | "all")}
-          className="w-auto min-w-[190px]"
-        >
-          <option value="all">Todos los estados</option>
-          {(Object.keys(REQUEST_STATUS) as RequestStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {REQUEST_STATUS[s].label}
-            </option>
-          ))}
-        </Select>
       </div>
 
-      <TableWrapper>
-        <Table>
-          <THead
-            columns={[
-              "Código",
-              "Fecha",
-              "Medicamentos",
-              "Cantidad total",
-              "Estado",
-              "Responsable",
-              "Acciones",
-            ]}
-          />
-          <TBody>
-            {filtered.length === 0 ? (
-              <EmptyRow colSpan={7} message="Sin solicitudes para los filtros aplicados." />
-            ) : (
-              filtered.map((r) => {
-                const totalQty = r.items.reduce((acc, it) => acc + it.quantity, 0);
-                return (
-                  <TR key={r.id}>
-                    <TD className="font-mono text-xs font-semibold text-accent">{r.code}</TD>
-                    <TD className="text-ink-soft">{formatDate(r.createdAt)}</TD>
-                    <TD className="text-ink-soft">{r.items.length}</TD>
-                    <TD className="font-medium text-ink">{totalQty}</TD>
-                    <TD>
+      {filtered.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
+          <Inbox size={28} strokeWidth={1.5} className="mx-auto text-slate-300" />
+          <p className="mt-3 text-sm font-semibold text-ink">Sin solicitudes</p>
+          <p className="mt-1 text-xs text-ink-soft">Probá ajustar la búsqueda o el filtro de estado.</p>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((r, i) => {
+            const totalQty = r.items.reduce((acc, it) => acc + it.quantity, 0);
+            const firstItem = r.items[0]?.medicineName ?? "";
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setSelected(r)}
+                className="av-card-enter group relative overflow-hidden rounded-lg border border-line bg-surface text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-ink-soft/50 hover:shadow-md"
+                style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
+              >
+                <span aria-hidden className={`block h-[3px] w-full ${STATUS_EDGE[r.status]}`} />
+                <div className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="rounded-[3px] bg-canvas px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.08em] text-ink-soft">
+                      {formatDate(r.createdAt)}
+                    </span>
+                    <span className="shrink-0">
                       <StatusBadge config={REQUEST_STATUS[r.status]} />
-                    </TD>
-                    <TD className="text-xs text-ink-soft">{r.createdBy}</TD>
-                    <TD>
-                      <Button variant="ghost" size="sm" onClick={() => setSelected(r)}>
-                        <Eye size={14} />
-                        Consultar
-                      </Button>
-                    </TD>
-                  </TR>
-                );
-              })
-            )}
-          </TBody>
-        </Table>
-      </TableWrapper>
+                    </span>
+                  </div>
+                  <h3 className="mt-3 text-[13.5px] font-semibold leading-snug text-ink">
+                    {firstItem}
+                    {r.items.length > 1 ? (
+                      <span className="ml-1.5 font-mono text-[10px] font-normal text-slate-400">
+                        +{r.items.length - 1} más
+                      </span>
+                    ) : null}
+                  </h3>
+                  <p className="mt-1 text-[11px] text-ink-soft">{r.createdBy}</p>
+                  <div className="mt-4 flex items-end justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-lg font-bold leading-none text-ink">
+                        {totalQty}
+                        <span className="ml-1.5 font-mono text-[10px] font-normal uppercase tracking-wide text-ink-soft">
+                          unidades
+                        </span>
+                      </p>
+                    </div>
+                    <ChevronRight size={16} className="shrink-0 text-slate-300 transition-colors group-hover:text-accent" />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t border-line/60 px-4 py-2">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-accent">{r.code}</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-ink-soft opacity-0 transition-opacity group-hover:opacity-100">
+                    Ver detalle
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      <p className="mt-3 text-xs text-ink-soft">
-        {filtered.length} de {requests.length} solicitudes (demostración)
+      <p className="mt-4 text-xs text-ink-soft">
+        {filtered.length} de {requests.length} solicitudes (demostración) · pulsa una tarjeta para ver el detalle
       </p>
 
       <RequestForm open={formOpen} onClose={() => setFormOpen(false)} />
