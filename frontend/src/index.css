@@ -200,3 +200,86 @@ body {
 ::selection {
   background: var(--color-accent-soft);
 }
+/* Smooth page entrance — replayed on every route change via key in MainLayout */
+@keyframes av-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.av-page-enter {
+  animation: av-page-enter 240ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-page-enter {
+    animation: none;
+  }
+}
+
+/* Dropdown entrance — same feel as the page entrance, emerging from its trigger */
+@keyframes av-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.av-menu-enter {
+  animation: av-menu-enter 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-menu-enter {
+    animation: none;
+  }
+}
+
+/* Staggered card entrance for grid views (delay set inline per card) */
+@keyframes av-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.av-card-enter {
+  animation: av-card-enter 260ms ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-card-enter {
+    animation: none;
+  }
+}
+
+/* Route flow — animated dashed corridor line (dashboard hero) */
+@keyframes av-route-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.av-route-line {
+  stroke-dasharray: 6 6;
+  animation: av-route-flow 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-route-line {
+    animation: none;
+  }
+}
