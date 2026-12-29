@@ -1,0 +1,60 @@
+"""Role permission matrix (Phase 2).
+
+Single source of truth for role-based authorization. Role names are the
+physical (English, lowercase) counterparts of the ER model roles
+(docs/database/entity-relationship.md):
+
+    admin            -> Administrador (full access)
+    planner          -> Planificador
+    warehouse_keeper -> Almacenista
+    auditor          -> Auditor
+    requester        -> Solicitante
+
+Rules:
+
+- "*" grants every action (reserved for admin).
+- An action not listed for a role is denied.
+- Operational permissions are attached to each role as its roadmap phase
+  lands; until then non-admin roles authenticate but get 403 on
+  admin-only routes.
+
+The seeds (database/seeds/, Phase 2) must create these exact role names.
+"""
+
+ALL_PERMISSIONS = "*"
+
+ADMIN_ROLE = "admin"
+PLANNER_ROLE = "planner"
+WAREHOUSE_KEEPER_ROLE = "warehouse_keeper"
+AUDITOR_ROLE = "auditor"
+REQUESTER_ROLE = "requester"
+
+KNOWN_ROLES = frozenset(
+    {
+        ADMIN_ROLE,
+        PLANNER_ROLE,
+        WAREHOUSE_KEEPER_ROLE,
+        AUDITOR_ROLE,
+        REQUESTER_ROLE,
+    }
+)
+
+# Actions recognized so far. Extend as new phases add endpoints.
+USERS_READ = "users:read"
+USERS_CREATE = "users:create"
+USERS_ACTIVATE = "users:activate"
+
+ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
+    ADMIN_ROLE: frozenset({ALL_PERMISSIONS}),
+    # Operational roles: permissions land with their roadmap phases.
+    PLANNER_ROLE: frozenset(),
+    WAREHOUSE_KEEPER_ROLE: frozenset(),
+    AUDITOR_ROLE: frozenset(),
+    REQUESTER_ROLE: frozenset(),
+}
+
+
+def role_has_permission(role: str, action: str) -> bool:
+    """Check a role against the permission matrix ("*" = everything)."""
+    granted = ROLE_PERMISSIONS.get(role, frozenset())
+    return ALL_PERMISSIONS in granted or action in granted

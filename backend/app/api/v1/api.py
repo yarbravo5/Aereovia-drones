@@ -1,7 +1,9 @@
 """API v1 router aggregation.
 
-Every functional module registers its router here. Modules still in
-construction expose honest 501 placeholders (see docs/development/roadmap.md).
+Every functional module registers its router here. Operational routers
+require a valid JWT (401 otherwise; see app/modules/auth/dependencies.py);
+modules still in construction keep honest 501 placeholders for
+authenticated calls (see docs/development/roadmap.md).
 """
 
 from fastapi import APIRouter

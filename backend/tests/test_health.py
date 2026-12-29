@@ -1,4 +1,4 @@
-"""Smoke tests: application startup, health endpoints and honest 501 stubs."""
+"""Smoke tests: application startup, health endpoints and protected stubs."""
 
 from fastapi.testclient import TestClient
 
@@ -29,8 +29,12 @@ def test_api_v1_health() -> None:
     assert response.json()["status"] == "ok"
 
 
-def test_module_stub_returns_501() -> None:
-    response = client.get("/api/v1/inventory/")
+def test_module_stub_returns_501_for_authenticated_call(
+    api_client, admin_token
+) -> None:
+    response = api_client.get(
+        "/api/v1/inventory/", headers={"Authorization": f"Bearer {admin_token}"}
+    )
     assert response.status_code == 501
     assert "not implemented" in response.json()["detail"]
 

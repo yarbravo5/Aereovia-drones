@@ -5,14 +5,22 @@ services will be added progressively.
 See docs/development/roadmap.md for details.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
-router = APIRouter(prefix="/requests", tags=["requests"])
+from app.modules.auth.dependencies import get_current_user
+
+router = APIRouter(
+    prefix="/requests",
+    tags=["requests"],
+    # Phase 2: every endpoint requires a valid JWT (401 without one);
+    # the 501 placeholders below only apply to authenticated callers.
+    dependencies=[Depends(get_current_user)],
+)
 
 
 @router.get("/", summary="List supply requests (not implemented yet)")
 def list_requests() -> None:
-    """Honest placeholder: responds 501 until the module is implemented."""
+    """Honest placeholder: 401 without a valid token; 501 otherwise."""
     raise HTTPException(
         status_code=501,
         detail=(
