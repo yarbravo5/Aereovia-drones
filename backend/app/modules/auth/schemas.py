@@ -1,6 +1,13 @@
-"""Auth module schemas (prepared for Phase 2 - JWT authentication)."""
+"""auth module schemas (Phase 2): login request and JWT envelope."""
 
 from pydantic import BaseModel, Field
+
+
+class LoginRequest(BaseModel):
+    """Credentials accepted by POST /auth/login."""
+
+    email: str = Field(max_length=255)
+    password: str = Field(max_length=128)
 
 
 class Token(BaseModel):
@@ -11,8 +18,11 @@ class Token(BaseModel):
 
 
 class TokenPayload(BaseModel):
-    """Decoded JWT claims."""
+    """Claims issued inside every access token of this API."""
 
     sub: str
+    user_id: int
+    email: str
     role: str
+    iat: int
     exp: int

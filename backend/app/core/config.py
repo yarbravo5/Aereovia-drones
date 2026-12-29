@@ -37,8 +37,8 @@ class Settings(BaseSettings):
     # Database (PostgreSQL) - placeholder credentials for local development
     database_url: str = "postgresql+psycopg://aereovia:aereovia@localhost:5432/aereovia"
 
-    # Authentication (JWT) - to be implemented in Phase 2 of the roadmap
-    jwt_secret_key: str = "change-me-in-env"
+    # Authentication (JWT): set a strong random secret (>= 32 bytes) via the environment
+    jwt_secret_key: str = "change-me-in-env-need-32-bytes-or-more!"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 

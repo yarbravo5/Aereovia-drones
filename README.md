@@ -24,9 +24,9 @@ navegación.
 |---|---|
 | Monorepo (frontend + backend + docs + infra) | ✅ Estructurado |
 | Frontend navegable (9 pantallas, datos demo) | ✅ Compila y arranca |
-| Backend FastAPI modular con `/api/v1` y `/health` | ✅ Arranca; módulos con stubs 501 |
+| Backend FastAPI modular con `/api/v1` y `/health` | ✅ Arranca; auth implementado; resto de módulos con stubs 501 |
 | Base de datos PostgreSQL | ✅ Instancia dev activa (nativa); migraciones Alembic inicializadas (roles, usuarios) |
-| Autenticación JWT | ⏳ Preparada (Fase 2) |
+| Autenticación JWT | ⏳ En curso: login y /auth/me listos; falta proteger endpoints |
 | Docker Compose (perfiles dev) | 📄 Listo; falta validar con Docker Desktop instalado |
 
 Las pantallas funcionan con **datos ficticios en memoria**; ninguna operación
@@ -37,7 +37,7 @@ persiste realmente.
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7,
   MapLibre GL (mapas 3D con relieve), Lucide React, Axios.
 - **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic,
-  JWT (Fase 2).
+  JWT.
 - **Base de datos:** PostgreSQL 16 (+ PostGIS opcional).
 - **Infraestructura:** Docker, Docker Compose, Git/GitHub.
 
