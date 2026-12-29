@@ -26,7 +26,7 @@ navegación.
 | Frontend navegable (9 pantallas, datos demo) | ✅ Compila y arranca |
 | Backend FastAPI modular con `/api/v1` y `/health` | ✅ Arranca; auth implementado; resto de módulos con stubs 501 |
 | Base de datos PostgreSQL | ✅ Instancia dev activa (nativa); migraciones Alembic inicializadas (roles, usuarios) |
-| Autenticación JWT | ⏳ En curso: login y /auth/me listos; falta proteger endpoints |
+| Autenticación JWT | ⏳ Login, /auth/me y protección de endpoints por rol; faltan seeds (Fase 2) |
 | Docker Compose (perfiles dev) | 📄 Listo; falta validar con Docker Desktop instalado |
 
 Las pantallas funcionan con **datos ficticios en memoria**; ninguna operación

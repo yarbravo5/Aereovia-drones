@@ -131,11 +131,15 @@ Principios aplicados:
 - **ADR-005 — Coordenadas verificadas:** Hospital de Nazareth (4.17258, -74.14705)
   y Hospital El Tunal (4.5718, -74.1286) verificadas con OpenStreetMap/Nominatim
   (dic. 2026). El origen es un escenario propuesto, no operativo.
+- **ADR-006 — Autorización JWT por dependencias:** todos los routers operativos
+  exigen un Bearer token válido (401 sin token) mediante `get_current_user`;
+  la gestión de usuarios queda restringida al rol admin (403 para el resto) y
+  la matriz de permisos vive en `app/modules/auth/permissions.py`.
 
 ## 8. Seguridad
 
 - Configuración sensible exclusivamente por variables de entorno (`.env.example`
   como plantilla, `.env` ignorado por git).
-- Autenticación JWT prevista (Fase 2); las claves del prototipo son placeholders.
+- Autenticación JWT activa (Fase 2): login JWT, /auth/me y protección de endpoints por rol; las claves del entorno local siguen siendo placeholders de desarrollo.
 - CORS restringido a los orígenes del frontend en desarrollo.
 - La plataforma nunca expone comandos hacia drones físicos.
