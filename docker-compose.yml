@@ -1,0 +1,71 @@
+# Docker Compose for the Aereovia platform (profile-based).
+#
+# Local development (recommended): database in Docker, apps local.
+#   docker compose up -d                      -> PostgreSQL only (localhost:5432)
+#   cd frontend && npm run dev                -> http://localhost:5173
+#   cd backend && uvicorn app.main:app --reload --port 8000   (local backend)
+#
+# Backend in Docker too (skips the local Python venv):
+#   docker compose --profile backend up -d
+#
+# Full stack in Docker (nginx build):
+#   docker compose --profile full up -d --build   -> http://localhost:3000
+#
+# Teardown:
+#   docker compose --profile full down            -> everything
+#   docker compose down                            -> only the db
+#
+# NOTE: prepared for the project stack; not validated on machines without Docker.
+
+services:
+  db:
+    # No profiles: starts with a plain `docker compose up`, so the local
+    # dev workflow is DB-in-Docker + `npm run dev` + local backend.
+    image: postgres:16-alpine
+    container_name: aereovia-db
+    environment:
+      POSTGRES_USER: aereovia
+      POSTGRES_PASSWORD: aereovia
+      POSTGRES_DB: aereovia
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aereovia -d aereovia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    profiles: ["backend", "full"]
+    build:
+      context: ./backend
+    container_name: aereovia-backend
+    environment:
+      APP_ENV: development
+      # Inside the compose network the host is `db`, not localhost.
+      DATABASE_URL: postgresql+psycopg://aereovia:aereovia@db:5432/aereovia
+      # 3000 = nginx frontend (full profile); 5173 = Vite dev server with
+      # the backend containerized (`--profile backend` + `npm run dev`).
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    profiles: ["full"]
+    build:
+      context: ./frontend
+    container_name: aereovia-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
