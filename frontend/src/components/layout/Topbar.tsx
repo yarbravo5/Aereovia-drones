@@ -4,18 +4,36 @@ import { Bell, ChevronDown, LogOut, Settings, User } from "lucide-react";
 import { NAV_ITEMS } from "../../routes/navigation";
 import { NOTIFICATIONS } from "../../mocks/users";
 import { formatDateTime } from "../../utils/format";
+import { useAuth } from "../../contexts/AuthContext";
 
-const CURRENT_USER = {
-  name: "Ana María Torres",
-  role: "Administradora (demo)",
-  initials: "AT",
+const ROLE_LABELS: Record<string, string> = {
+  admin: "Administrador",
+  warehouse_keeper: "Almacenista",
+  planner: "Planificador",
+  auditor: "Auditor",
+  requester: "Solicitante",
 };
+
+function initialsOf(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? "?";
+  const second = parts.length > 1 ? parts[1][0] : "";
+  return (first + second).toUpperCase();
+}
 
 /** Top navigation: mirror-glass brand bar + notifications + user session + section buttons. */
 export function Topbar() {
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const session = user
+    ? {
+        name: user.full_name,
+        role: ROLE_LABELS[user.role] ?? user.role,
+        initials: initialsOf(user.full_name),
+      }
+    : { name: "Invitado", role: "Sin sesión", initials: "?" };
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
 
@@ -108,14 +126,14 @@ export function Topbar() {
               aria-expanded={userOpen}
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-[3px] bg-primary font-mono text-[10px] font-semibold text-white">
-                {CURRENT_USER.initials}
+                {session.initials}
               </span>
               <span className="hidden text-left sm:block">
                 <span className="block text-[11px] font-semibold leading-tight text-ink">
-                  {CURRENT_USER.name}
+                  {session.name}
                 </span>
                 <span className="block font-mono text-[8.5px] uppercase tracking-[0.1em] text-ink-soft">
-                  {CURRENT_USER.role}
+                  {session.role}
                 </span>
               </span>
               <ChevronDown size={13} className="text-ink-soft" />
@@ -145,7 +163,11 @@ export function Topbar() {
                 <button
                   type="button"
                   className="flex w-full items-center gap-2 px-3 py-2 text-[11px] text-danger hover:bg-red-50"
-                  onClick={() => setUserOpen(false)}
+                  onClick={() => {
+                    setUserOpen(false);
+                    logout();
+                    navigate("/login");
+                  }}
                 >
                   <LogOut size={13} />
                   Cerrar sesión

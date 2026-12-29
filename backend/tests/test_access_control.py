@@ -27,7 +27,7 @@ from conftest import (
 def test_operational_stub_rejects_missing_token_with_401(
     api_client: TestClient,
 ) -> None:
-    response = api_client.get("/api/v1/inventory/")
+    response = api_client.get("/api/v1/inventory/medicines")
     assert response.status_code == 401
     assert response.json()["detail"] == "Could not validate credentials."
 
@@ -35,7 +35,7 @@ def test_operational_stub_rejects_missing_token_with_401(
 def test_operational_stub_still_501_for_authenticated_call(
     api_client: TestClient, admin_token: str
 ) -> None:
-    response = api_client.get("/api/v1/inventory/", headers=auth_headers(admin_token))
+    response = api_client.get("/api/v1/requests/", headers=auth_headers(admin_token))
     assert response.status_code == 501
     assert "not implemented" in response.json()["detail"]
 
@@ -81,7 +81,7 @@ def test_admin_lists_users_without_password_fields(
     response = api_client.get("/api/v1/users", headers=auth_headers(admin_token))
     assert response.status_code == 200
     body = response.json()
-    assert isinstance(body, list) and len(body) == 3
+    assert isinstance(body, list) and len(body) == 4
     emails = {user["email"] for user in body}
     assert ADMIN_EMAIL in emails
     for user in body:

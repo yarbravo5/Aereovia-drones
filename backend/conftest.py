@@ -22,6 +22,7 @@ from app.database.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.modules.auth.permissions import KNOWN_ROLES  # noqa: E402
 from app.modules.auth.security import hash_password  # noqa: E402
+from app.modules.inventory.models import Location  # noqa: E402
 from app.modules.users.models import Role, User  # noqa: E402
 
 ADMIN_EMAIL = "admin@test.aereovia.local"
@@ -34,6 +35,10 @@ REGULAR_ROLE = "requester"
 
 INACTIVE_EMAIL = "inactive@test.aereovia.local"
 INACTIVE_PASSWORD = "inactive-secret-password"
+
+WAREHOUSE_EMAIL = "keeper@test.aereovia.local"
+WAREHOUSE_PASSWORD = "keeper-secret-password"
+WAREHOUSE_ROLE = "warehouse_keeper"
 
 
 @pytest.fixture()
@@ -76,6 +81,26 @@ def api_client() -> TestClient:
                     is_active=False,
                     role_id=roles[REGULAR_ROLE].id,
                 ),
+                User(
+                    email=WAREHOUSE_EMAIL,
+                    hashed_password=hash_password(WAREHOUSE_PASSWORD),
+                    full_name="Test Warehouse Keeper",
+                    role_id=roles[WAREHOUSE_ROLE].id,
+                ),
+            ]
+        )
+        session.add_all(
+            [
+                Location(
+                    name="Bodega Test Origen",
+                    type="origen",
+                    description="Warehouse used by the inventory tests",
+                ),
+                Location(
+                    name="Hospital Test Destino",
+                    type="destino",
+                    description="Destination used by the inventory tests",
+                ),
             ]
         )
         session.commit()
@@ -110,6 +135,12 @@ def admin_token(api_client: TestClient) -> str:
 def regular_token(api_client: TestClient) -> str:
     """Valid JWT for the seeded (non-admin) user."""
     return login_token(api_client, REGULAR_EMAIL, REGULAR_PASSWORD)
+
+
+@pytest.fixture()
+def keeper_token(api_client: TestClient) -> str:
+    """Valid JWT for the seeded warehouse keeper (inventory write access)."""
+    return login_token(api_client, WAREHOUSE_EMAIL, WAREHOUSE_PASSWORD)
 
 
 def auth_headers(token: str) -> dict[str, str]:

@@ -57,7 +57,7 @@ flowchart LR
     subgraph BE["backend/app"]
         MAIN["main.py (FastAPI + CORS)"]
         V1["api/v1 (health + routers)"]
-        MODS["modules/ (10 módulos; auth implementado, resto stubs 501)"]
+        MODS["modules/ (10 módulos; auth e inventory implementados, resto stubs 501)"]
         CFG["core/config (pydantic-settings)"]
         CALC["domain/calculations"]
     end

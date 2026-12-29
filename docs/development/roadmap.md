@@ -1,7 +1,7 @@
 # Hoja de Ruta — Plataforma Aereovía
 
 Fases del desarrollo, con objetivo, módulos, funcionalidades, dependencias y
-criterios de aceptación. **Fase 2 completada; la siguiente es la Fase 3.**
+criterios de aceptación. **Fase 3 completada; la siguiente es la Fase 4.**
 
 ## FASE 1 — Arquitectura y prototipo visual ✅ (completada)
 
@@ -28,7 +28,7 @@ criterios de aceptación. **Fase 2 completada; la siguiente es la Fase 3.**
 - **Criterios de aceptación:** login devuelve token; endpoints protegidos
   rechazan sin token; migraciones reproducibles en entorno limpio.
 
-## FASE 3 — Inventarios y medicamentos
+## FASE 3 — Inventarios y medicamentos ✅ (completada)
 
 - **Objetivo:** CRUD real de medicamentos e inventarios.
 - **Módulos:** `inventory`, `domain/rules`.
