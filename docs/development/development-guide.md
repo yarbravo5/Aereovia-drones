@@ -173,6 +173,18 @@ SELECT 'CREATE DATABASE aereovia OWNER aereovia'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'aereovia')\gexec
 ```
 
+Tras crear la base de datos, aplicar migraciones y datos demo (una sola
+vez por base; ambos son idempotentes):
+
+```powershell
+# desde la raíz del repositorio
+backend\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
+backend\.venv\Scripts\python.exe database\seeds\seed.py
+```
+
+Las credenciales demo están en `database/seeds/README.md`; la password
+del admin inicial se configura en `backend/.env` (`SEED_ADMIN_PASSWORD`,
+privada) o se genera aleatoriamente en la primera corrida del seed.
 Flujo diario (sin Docker):
 
 ```powershell

@@ -1,7 +1,7 @@
 # Hoja de Ruta — Plataforma Aereovía
 
 Fases del desarrollo, con objetivo, módulos, funcionalidades, dependencias y
-criterios de aceptación. **Fase 1 = estado actual (prototipo).**
+criterios de aceptación. **Fase 2 completada; la siguiente es la Fase 3.**
 
 ## FASE 1 — Arquitectura y prototipo visual ✅ (completada)
 
@@ -18,7 +18,7 @@ criterios de aceptación. **Fase 1 = estado actual (prototipo).**
   - [x] Módulos no implementados responden 501 honestos.
   - [x] Documentación de arquitectura, ER y guía de desarrollo.
 
-## FASE 2 — Base de datos y autenticación
+## FASE 2 — Base de datos y autenticación ✅ (completada)
 
 - **Objetivo:** persistencia real con PostgreSQL y control de acceso JWT.
 - **Módulos:** `auth`, `users`, `database`, `common`.

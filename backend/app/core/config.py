@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 
+    # Seed bootstrap (database/seeds/seed.py) - local development only.
+    # The admin password must live in backend/.env (or the team vault),
+    # never committed to the repository.
+    seed_admin_email: str = "admin@aereovia.local"
+    seed_admin_password: str = ""
+
     @property
     def cors_origins_list(self) -> list[str]:
         """CORS origins parsed from the comma-separated configuration."""

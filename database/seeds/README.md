@@ -1,13 +1,59 @@
 # Database seeds
 
-This folder will hold seed scripts for demonstration and test data.
+Demo data for the Aereovia platform (Phase 2). Runs AFTER the Alembic
+migrations and is safe to execute any number of times.
 
-**Status:** no seeds yet. Demo roles/users seeds are the next Phase 2 step. The frontend prototype uses
-local mock data (`frontend/src/mocks/`) and does not connect to any database.
+## How to run (from the repository root)
 
-Planned strategy (Phase 2+):
+```powershell
+backend\.venv\Scripts\python database\seeds\seed.py
+```
 
-- `demo.sql` or Python seed scripts executed after migrations in development
-  environments (users, roles, demo medicines, demo aircraft).
-- Seeds must be idempotent and explicitly marked as DEMO data.
-- Never include real personal data or real credentials in seed files.
+The connection uses `DATABASE_URL` from `backend/.env` (same as the app
+and the migrations). If the tables do not exist yet, the script fails
+with a hint to run `alembic upgrade head` first.
+
+## What it creates
+
+- The five roles of the permission matrix
+  (`backend/app/modules/auth/permissions.py`): admin, planner,
+  warehouse_keeper, auditor, requester.
+- The initial admin user (see below).
+- One demo user per operational role:
+
+| Email | Password | Role |
+|---|---|---|
+| `planner@aereovia.local` | `planner-demo-2026` | planner |
+| `warehouse@aereovia.local` | `almacenista-demo-2026` | warehouse_keeper |
+| `auditor@aereovia.local` | `auditor-demo-2026` | auditor |
+| `requester@aereovia.local` | `solicitante-demo-2026` | requester |
+
+DEMO credentials for local development only - never use them outside
+the simulated environment.
+
+## Initial admin (private password)
+
+The admin password is NEVER stored in this repository:
+
+- Set `SEED_ADMIN_PASSWORD` (and optionally `SEED_ADMIN_EMAIL`) in
+  `backend/.env`: the seed keeps the admin account in sync with that
+  value on every run.
+- If left empty and the admin does not exist yet, the seed generates a
+  strong random password and prints it ONCE (store it in the team vault
+  or `backend/.env` right away - it is not saved anywhere).
+
+Share real secrets through the team's private channel (vault / password
+manager), never through the repository.
+
+## Idempotency
+
+- Roles and users are looked up by natural key (role name, email):
+  running the seed twice never duplicates data.
+- Re-running refreshes the password of seeded users to their canonical
+  value (reproducible demo state); name, role and is_active of existing
+  users are never modified (the admin API stays the source of truth).
+- The admin password is only refreshed when SEED_ADMIN_PASSWORD is set,
+  so a one-time random value never overwrites a working account.
+
+Operational seeds (demo medicines, aircraft, ...) will be added per
+roadmap phase following this same pattern.
