@@ -2,7 +2,7 @@
 
 This folder will hold seed scripts for demonstration and test data.
 
-**Status (Phase 1 - prototype):** no seeds yet. The frontend prototype uses
+**Status:** no seeds yet. Demo roles/users seeds are the next Phase 2 step. The frontend prototype uses
 local mock data (`frontend/src/mocks/`) and does not connect to any database.
 
 Planned strategy (Phase 2+):
