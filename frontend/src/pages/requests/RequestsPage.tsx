@@ -134,7 +134,7 @@ export default function RequestsPage() {
         <div className="rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
           <Inbox size={28} strokeWidth={1.5} className="mx-auto text-slate-300" />
           <p className="mt-3 text-sm font-semibold text-ink">Sin solicitudes</p>
-          <p className="mt-1 text-xs text-ink-soft">Probá ajustar la búsqueda o el filtro de estado.</p>
+          <p className="mt-1 text-xs text-ink-soft">Prueba ajustar la búsqueda o el filtro de estado.</p>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

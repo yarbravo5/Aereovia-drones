@@ -412,7 +412,8 @@ export function MapView({
     map.on("move", updateRoute);
     map.on("resize", onResize);
     if (!interactive) {
-      // Preview: frame via fitBounds so both end pins are always in view.
+      // Preview: frame via jumpTo with the computed scenario camera so both
+      // end pins are always in view.
       framePreview();
     }
     updateRoute();

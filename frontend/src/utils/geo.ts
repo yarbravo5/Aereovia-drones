@@ -25,11 +25,6 @@ export function interpolate(a: LatLng, b: LatLng, t: number): LatLng {
   };
 }
 
-/** Midpoint between two coordinates (used as map center). */
-export function midpoint(a: LatLng, b: LatLng): LatLng {
-  return interpolate(a, b, 0.5);
-}
-
 export function formatKm(km: number): string {
   return `${km.toFixed(1)} km`;
 }

@@ -22,8 +22,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IS_WIN = process.platform === 'win32';
 const ONLY = process.argv[2] ?? '';
 
@@ -91,7 +92,10 @@ function dbPreflight() {
 const procs = [];
 
 function run(name, color, cmd, args, cwd) {
-  const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+  // POSIX: spawn each child as leader of its own process group so shutdown
+  // can kill the whole tree (npm -> vite grandchild). Windows relies on
+  // taskkill /T instead, so detached stays off there.
+  const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], detached: !IS_WIN });
   const write = log(name, color);
   createInterface({ input: child.stdout }).on('line', write);
   createInterface({ input: child.stderr }).on('line', write);
@@ -121,7 +125,12 @@ function shutdown(exitCode) {
       if (IS_WIN) {
         spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F']);
       } else {
-        child.kill('SIGTERM');
+        try {
+          // Negative pid = the child's whole process group (npm + vite).
+          process.kill(-child.pid, 'SIGTERM');
+        } catch {
+          // Group already exited on its own.
+        }
       }
     }
   }

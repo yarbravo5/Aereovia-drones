@@ -81,7 +81,6 @@ export function useSimulation({
         const next = prev + simSecPerTick;
         const total = totalSimSecRef.current;
         if (total > 0 && next >= total) {
-          setStatus("finished");
           return total;
         }
         return next;
@@ -89,6 +88,14 @@ export function useSimulation({
     }, TICK_MS);
     return () => window.clearInterval(id);
   }, [status]);
+
+  // Completion is detected here (not inside the elapsed updater, which must
+  // stay pure under React StrictMode double-invocation).
+  useEffect(() => {
+    if (status === "running" && totalSimSec > 0 && elapsedSimSec >= totalSimSec) {
+      setStatus("finished");
+    }
+  }, [status, elapsedSimSec, totalSimSec]);
 
   const progress = totalSimSec > 0 ? Math.min(1, elapsedSimSec / totalSimSec) : 0;
   const position = interpolate(origin, destination, progress);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { Bell, ChevronDown, LogOut, Settings, User } from "lucide-react";
 import { NAV_ITEMS } from "../../routes/navigation";
@@ -16,6 +16,33 @@ export function Topbar() {
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const userRef = useRef<HTMLDivElement>(null);
+
+  // Close both dropdowns when clicking outside them or pressing Escape.
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        !notifRef.current?.contains(e.target as Node) &&
+        !userRef.current?.contains(e.target as Node)
+      ) {
+        setNotifOpen(false);
+        setUserOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setNotifOpen(false);
+        setUserOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   return (
     <header className="shrink-0 border-b border-line bg-surface/70 backdrop-blur-sm">
@@ -31,7 +58,7 @@ export function Topbar() {
 
         <div className="ml-auto flex items-center gap-2">
           {/* Notifications */}
-          <div className="relative">
+          <div className="relative" ref={notifRef}>
             <button
               type="button"
               className="relative rounded-[2px] p-2 text-ink-soft transition-colors hover:bg-line-soft hover:text-ink"
@@ -40,6 +67,8 @@ export function Topbar() {
                 setUserOpen(false);
               }}
               aria-label="Notificaciones"
+              aria-haspopup="menu"
+              aria-expanded={notifOpen}
             >
               <Bell size={15} strokeWidth={1.9} />
               <span className="absolute right-0.5 top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-[2px] bg-danger px-0.5 font-mono text-[8px] font-bold text-white">
@@ -67,7 +96,7 @@ export function Topbar() {
           </div>
 
           {/* Session */}
-          <div className="relative">
+          <div className="relative" ref={userRef}>
             <button
               type="button"
               className="flex items-center gap-2 rounded-[2px] py-1 pl-1 pr-1.5 transition-colors hover:bg-line-soft"
@@ -75,6 +104,8 @@ export function Topbar() {
                 setUserOpen((v) => !v);
                 setNotifOpen(false);
               }}
+              aria-haspopup="menu"
+              aria-expanded={userOpen}
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-[3px] bg-primary font-mono text-[10px] font-semibold text-white">
                 {CURRENT_USER.initials}

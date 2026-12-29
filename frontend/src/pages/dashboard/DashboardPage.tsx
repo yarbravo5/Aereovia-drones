@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useMockData } from "../../contexts/MockDataContext";
 import { RECENT_ACTIVITIES } from "../../mocks/users";
-import { MISSIONS_BY_MONTH } from "../../mocks/missions";
+import { MISSIONS_BY_MONTH, ROUTE_DISTANCE_KM } from "../../mocks/missions";
 import { DESTINATION_LOCATION, ORIGIN_LOCATION } from "../../mocks/locations";
 import { REQUEST_STATUS } from "../../utils/statusMaps";
 import type { RequestStatus } from "../../types";
@@ -48,12 +48,12 @@ export default function DashboardPage() {
   }));
 
   const referenceAircraft = aircraft.find((a) => a.status === "on_mission") ?? aircraft[0];
-  const routeKm = 44.4;
   const estimatedMinutes =
-    referenceAircraft ? estimateFlightMinutes(routeKm, referenceAircraft.cruiseSpeedKmh) : 0;
+    referenceAircraft ? estimateFlightMinutes(ROUTE_DISTANCE_KM, referenceAircraft.cruiseSpeedKmh) : 0;
 
+  // MISSIONS_BY_MONTH (mock array) is ordered Jul..Dic, so index 5 = December.
   const routeStats = ROUTE_STATS(
-    routeKm,
+    ROUTE_DISTANCE_KM,
     estimatedMinutes,
     MISSIONS_BY_MONTH[5].value,
     aircraft.length,
@@ -108,10 +108,10 @@ export default function DashboardPage() {
           </p>
           <span className="flex items-center gap-2 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-success">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success/60" />
+              <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-success/60" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
             </span>
-            Simulación activa
+            Modo demostración
           </span>
         </div>
 
@@ -141,7 +141,7 @@ export default function DashboardPage() {
             </svg>
 
             <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white">
-              <span className="absolute inset-0 animate-ping rounded-full bg-primary/25" aria-hidden />
+              <span className="absolute inset-0 motion-safe:animate-ping rounded-full bg-primary/25" aria-hidden />
               <Plane size={17} className="relative rotate-90" />
             </span>
 

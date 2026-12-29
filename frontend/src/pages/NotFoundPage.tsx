@@ -12,7 +12,7 @@ export default function NotFoundPage() {
         </div>
         <h1 className="text-3xl font-bold text-primary">404</h1>
         <p className="mt-2 text-sm text-ink-soft">
-          La sección que buscás no existe en el prototipo.
+          La sección que buscas no existe en el prototipo.
         </p>
         <Link to="/dashboard" className="mt-6 inline-block">
           <Button variant="primary">Volver al Dashboard</Button>

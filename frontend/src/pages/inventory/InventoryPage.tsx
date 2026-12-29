@@ -143,7 +143,7 @@ export default function InventoryPage() {
         <div className="rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
           <Package size={28} strokeWidth={1.5} className="mx-auto text-slate-300" />
           <p className="mt-3 text-sm font-semibold text-ink">Sin resultados</p>
-          <p className="mt-1 text-xs text-ink-soft">Probá ajustar la búsqueda o los filtros.</p>
+          <p className="mt-1 text-xs text-ink-soft">Prueba ajustar la búsqueda o los filtros.</p>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

@@ -28,9 +28,10 @@ export function formatNumber(n: number): string {
 
 /** Formats minutes as "28 min" or "1 h 32 min". */
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)} min`;
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
+  const total = Math.round(minutes);
+  if (total < 60) return `${total} min`;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
@@ -47,8 +48,4 @@ export function formatClock(totalSeconds: number): string {
 
 export function formatWeight(kg: number): string {
   return `${kg.toFixed(2)} kg`;
-}
-
-export function formatPercent(pct: number): string {
-  return `${Math.round(pct)} %`;
 }

@@ -188,6 +188,12 @@ body {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .av-marker--pulse::before {
+    animation: none;
+  }
+}
+
 /* Top navigation: hidden horizontal scrollbar (scrollable section buttons) */
 .av-nav-scroll {
   scrollbar-width: none;

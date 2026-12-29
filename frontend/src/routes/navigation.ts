@@ -86,7 +86,3 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Usuarios, roles y parámetros",
   },
 ];
-
-export function findNavItem(pathname: string): NavItem | undefined {
-  return NAV_ITEMS.find((item) => pathname.startsWith(item.to));
-}

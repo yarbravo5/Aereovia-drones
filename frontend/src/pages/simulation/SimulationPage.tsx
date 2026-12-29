@@ -19,6 +19,11 @@ interface LocationState {
   missionId?: string;
 }
 
+/** Fallback cruise speed (km/h) when the mission's aircraft is not in the mock fleet. */
+const DEFAULT_CRUISE_SPEED_KMH = 70;
+/** Fallback battery autonomy (minutes) when the mission's aircraft is not in the mock fleet. */
+const DEFAULT_BATTERY_MINUTES = 60;
+
 function FlightStrip({
   status,
   progress,
@@ -73,7 +78,7 @@ function FlightStrip({
             >
               <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-md">
                 {running ? (
-                  <span className="absolute inset-0 animate-ping rounded-full bg-primary/25" aria-hidden />
+                  <span className="absolute inset-0 motion-safe:animate-ping rounded-full bg-primary/25" aria-hidden />
                 ) : null}
                 <Plane size={15} className="relative rotate-90" />
               </span>
@@ -95,7 +100,9 @@ function FlightStrip({
           <span>{Math.round(pct)}% del trayecto</span>
           <span>
             {status === "finished"
-              ? "Trayecto completado"
+              ? pct >= 99.5
+                ? "Trayecto completado"
+                : `Finalizada · ${Math.round(pct)}% del trayecto`
               : `faltan ${formatClock(remainingSimSec)} (sim.)`}
           </span>
         </div>
@@ -187,8 +194,8 @@ function MissionSimulator({ mission, aircraft }: { mission: Mission; aircraft: A
     origin: ORIGIN_LOCATION,
     destination: DESTINATION_LOCATION,
     distanceKm: mission.distanceKm,
-    cruiseSpeedKmh: aircraft?.cruiseSpeedKmh ?? 70,
-    autonomyMin: aircraft?.autonomyMin ?? 60,
+    cruiseSpeedKmh: aircraft?.cruiseSpeedKmh ?? DEFAULT_CRUISE_SPEED_KMH,
+    autonomyMin: aircraft?.autonomyMin ?? DEFAULT_BATTERY_MINUTES,
   });
 
   const aircraftVisible = sim.status !== "idle";
@@ -211,7 +218,7 @@ function MissionSimulator({ mission, aircraft }: { mission: Mission; aircraft: A
             distanceTraveledKm={sim.distanceTraveledKm}
             distanceRemainingKm={sim.distanceRemainingKm}
             totalDistanceKm={mission.distanceKm}
-            cruiseSpeedKmh={aircraft?.cruiseSpeedKmh ?? 70}
+            cruiseSpeedKmh={aircraft?.cruiseSpeedKmh ?? DEFAULT_CRUISE_SPEED_KMH}
             elapsedSimSec={sim.elapsedSimSec}
             totalSimSec={sim.totalSimSec}
             batteryPct={sim.batteryPct}
