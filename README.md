@@ -25,7 +25,7 @@ navegación.
 | Monorepo (frontend + backend + docs + infra) | ✅ Estructurado |
 | Frontend navegable (9 pantallas, datos demo) | ✅ Compila y arranca |
 | Backend FastAPI modular con `/api/v1` y `/health` | ✅ Arranca; módulos con stubs 501 |
-| Base de datos PostgreSQL | ✅ Instancia dev activa (nativa, puerto 5433); modelos en Fase 2 |
+| Base de datos PostgreSQL | ✅ Instancia dev activa (nativa); migraciones Alembic inicializadas (roles, usuarios) |
 | Autenticación JWT | ⏳ Preparada (Fase 2) |
 | Docker Compose (perfiles dev) | 📄 Listo; falta validar con Docker Desktop instalado |
 
@@ -36,7 +36,7 @@ persiste realmente.
 
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7,
   MapLibre GL (mapas 3D con relieve), Lucide React, Axios.
-- **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic (Fase 2),
+- **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic,
   JWT (Fase 2).
 - **Base de datos:** PostgreSQL 16 (+ PostGIS opcional).
 - **Infraestructura:** Docker, Docker Compose, Git/GitHub.
@@ -120,6 +120,21 @@ Ctrl+C. Variantes: `npm run dev:web` / `npm run dev:api`.
 
 El backend local se conecta a la base mediante `DATABASE_URL` en
 `backend/.env` (puerto `5432` Docker o `5433` nativo).
+
+### Migraciones de base de datos (Alembic)
+
+El esquema de la base se gestiona con Alembic. La conexion siempre usa
+`DATABASE_URL` de `backend/.env` (nada queda hardcodeado en `alembic.ini`):
+
+```powershell
+cd backend
+alembic upgrade head      # aplicar las migraciones pendientes
+alembic downgrade base    # revertir TODO (elimina las tablas)
+alembic current           # revision aplicada en la base
+```
+
+Detalle y flujo para generar nuevas migraciones en
+[`database/migrations/README.md`](database/migrations/README.md).
 
 ### Sin venv local (backend en Docker)
 

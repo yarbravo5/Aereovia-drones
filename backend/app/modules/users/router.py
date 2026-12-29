@@ -1,6 +1,6 @@
 """users module (placeholder).
 
-Prepared for Fase 2 of the roadmap. Models, schemas, repositories and
+Prepared for Fase 2 of the roadmap. Models are defined in `models.py`; schemas, repositories and
 services will be added progressively.
 See docs/development/roadmap.md for details.
 """
