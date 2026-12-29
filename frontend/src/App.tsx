@@ -1,6 +1,8 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
 import { MockDataProvider } from "./contexts/MockDataContext";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import LoginPage from "./pages/auth/LoginPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import InventoryPage from "./pages/inventory/InventoryPage";
 import RequestsPage from "./pages/requests/RequestsPage";
@@ -12,26 +14,53 @@ import ReportsPage from "./pages/reports/ReportsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
+/**
+ * Route guard: every screen behind the layout requires a valid session
+ * (JWT). While the persisted token is being validated a minimal splash
+ * is shown; unauthenticated visitors land on /login.
+ */
+function RequireAuth() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
+          {"Cargando sesi\u00f3n..."}
+        </p>
+      </div>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Outlet />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <MockDataProvider>
-        <Routes>
-          <Route element={<MainLayout />}>
-            <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="inventory" element={<InventoryPage />} />
-            <Route path="requests" element={<RequestsPage />} />
-            <Route path="aircraft" element={<AircraftPage />} />
-            <Route path="routes" element={<RoutePlanningPage />} />
-            <Route path="missions" element={<MissionsPage />} />
-            <Route path="simulation" element={<SimulationPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-          </Route>
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </MockDataProvider>
+      <AuthProvider>
+        <MockDataProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<RequireAuth />}>
+              <Route element={<MainLayout />}>
+                <Route index element={<Navigate to="/dashboard" replace />} />
+                <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="inventory" element={<InventoryPage />} />
+                <Route path="requests" element={<RequestsPage />} />
+                <Route path="aircraft" element={<AircraftPage />} />
+                <Route path="routes" element={<RoutePlanningPage />} />
+                <Route path="missions" element={<MissionsPage />} />
+                <Route path="simulation" element={<SimulationPage />} />
+                <Route path="reports" element={<ReportsPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </MockDataProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

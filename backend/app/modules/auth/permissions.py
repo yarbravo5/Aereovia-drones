@@ -1,4 +1,4 @@
-"""Role permission matrix (Phase 2).
+"""Role permission matrix (Phase 2+).
 
 Single source of truth for role-based authorization. Role names are the
 physical (English, lowercase) counterparts of the ER model roles
@@ -43,14 +43,18 @@ KNOWN_ROLES = frozenset(
 USERS_READ = "users:read"
 USERS_CREATE = "users:create"
 USERS_ACTIVATE = "users:activate"
+# Phase 3: medicines catalog, stock levels, audit movements, alerts.
+INVENTORY_READ = "inventory:read"
+INVENTORY_WRITE = "inventory:write"
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ADMIN_ROLE: frozenset({ALL_PERMISSIONS}),
-    # Operational roles: permissions land with their roadmap phases.
-    PLANNER_ROLE: frozenset(),
-    WAREHOUSE_KEEPER_ROLE: frozenset(),
-    AUDITOR_ROLE: frozenset(),
-    REQUESTER_ROLE: frozenset(),
+    # Phase 3 (inventory): the warehouse keeper manages stock; every
+    # operational role keeps read visibility for its own workflow.
+    PLANNER_ROLE: frozenset({INVENTORY_READ}),
+    WAREHOUSE_KEEPER_ROLE: frozenset({INVENTORY_READ, INVENTORY_WRITE}),
+    AUDITOR_ROLE: frozenset({INVENTORY_READ}),
+    REQUESTER_ROLE: frozenset({INVENTORY_READ}),
 }
 
 

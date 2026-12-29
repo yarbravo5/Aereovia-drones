@@ -1,6 +1,6 @@
 # Database seeds
 
-Demo data for the Aereovia platform (Phase 2). Runs AFTER the Alembic
+Demo data for the Aereovia platform (Phases 2-3). Runs AFTER the Alembic
 migrations and is safe to execute any number of times.
 
 ## How to run (from the repository root)
@@ -27,6 +27,12 @@ with a hint to run `alembic upgrade head` first.
 | `warehouse@aereovia.local` | `almacenista-demo-2026` | warehouse_keeper |
 | `auditor@aereovia.local` | `auditor-demo-2026` | auditor |
 | `requester@aereovia.local` | `solicitante-demo-2026` | requester |
+- Demo inventory (Phase 3): two locations (Bodega Hospital El Tunal as
+  origen, Hospital de Nazareth as destino), six medicines
+  (MED-001..MED-006, including one cold-storage item) and their stock
+  levels at the Tunal warehouse. MED-004 is deliberately below its
+  threshold and MED-006 is out of stock, so
+  GET /api/v1/inventory/alerts returns demo data.
 
 DEMO credentials for local development only - never use them outside
 the simulated environment.

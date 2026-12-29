@@ -24,13 +24,14 @@ navegación.
 |---|---|
 | Monorepo (frontend + backend + docs + infra) | ✅ Estructurado |
 | Frontend navegable (9 pantallas, datos demo) | ✅ Compila y arranca |
-| Backend FastAPI modular con `/api/v1` y `/health` | ✅ Arranca; auth implementado; resto de módulos con stubs 501 |
+| Backend FastAPI modular con `/api/v1` y `/health` | ✅ Arranca; auth e inventory implementados; resto de módulos con stubs 501 |
 | Base de datos PostgreSQL | ✅ Instancia dev activa (nativa); migraciones y seeds activos (roles y usuarios demo) |
 | Autenticación JWT | ✅ Completa (Fase 2): login, /auth/me, protección por rol y seeds |
+| Inventario (catálogo, stock, movimientos, alertas) | ✅ API y frontend conectados (Fase 3) |
 | Docker Compose (perfiles dev) | 📄 Listo; falta validar con Docker Desktop instalado |
 
-Las pantallas funcionan con **datos ficticios en memoria**; ninguna operación
-persiste realmente.
+El inventario y el inicio de sesión usan la **API real** (Fases 2-3); el resto
+de pantallas funciona con datos ficticios en memoria.
 
 ## Tecnologías
 
@@ -145,6 +146,7 @@ backend\.venv\Scripts\python database\seeds\seed.py
 La password del admin inicial es privada (`SEED_ADMIN_PASSWORD` en
 `backend/.env`, nunca en el repositorio); las credenciales demo están
 documentadas en [`database/seeds/README.md`](database/seeds/README.md).
+Al abrir la app se pide inicio de sesión: usá las cuentas demo.
 
 ### Sin venv local (backend en Docker)
 

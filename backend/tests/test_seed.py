@@ -23,6 +23,12 @@ from database.seeds.seed import DEMO_USERS, ROLE_DESCRIPTIONS, run_seed  # noqa:
 
 from app.database.base import Base  # noqa: E402
 from app.modules.auth.security import verify_password  # noqa: E402
+from app.modules.inventory.models import (  # noqa: E402
+    Inventory,
+    InventoryMovement,
+    Location,
+    Medicine,
+)
 from app.modules.users.models import Role, User  # noqa: E402
 
 ADMIN_EMAIL = "admin@test.aereovia.local"
@@ -124,3 +130,36 @@ def test_seed_refreshes_demo_passwords_on_rerun(session_factory) -> None:
     with session_factory() as session:
         user = session.scalar(select(User).where(User.email == email))
         assert verify_password(password, user.hashed_password)
+
+def test_seed_creates_demo_inventory_data(session_factory) -> None:
+    run_seed(session_factory, ADMIN_EMAIL, ADMIN_PASSWORD)
+    with session_factory() as session:
+        locations = session.scalars(select(Location)).all()
+        medicines = session.scalars(select(Medicine)).all()
+        stock = session.scalars(select(Inventory)).all()
+        movements = session.scalars(select(InventoryMovement)).all()
+    assert len(locations) == 2
+    assert len(medicines) == 6
+    assert len(stock) == 6
+    assert len(movements) == 6
+
+    # Re-running creates nothing new (inventory demo data is create-only).
+    summary = run_seed(session_factory, ADMIN_EMAIL, ADMIN_PASSWORD)
+    assert summary["locations_created"] == []
+    assert summary["medicines_created"] == []
+    assert summary["stock_created"] == []
+    with session_factory() as session:
+        assert len(session.scalars(select(InventoryMovement)).all()) == 6
+
+    # The ledger reconstructs every seeded stock level from signed deltas.
+    with session_factory() as session:
+        for record in session.scalars(select(Inventory)):
+            total = sum(
+                entry.quantity
+                for entry in session.scalars(
+                    select(InventoryMovement).where(
+                        InventoryMovement.inventory_id == record.id
+                    )
+                )
+            )
+            assert total == record.quantity
