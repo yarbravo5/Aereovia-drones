@@ -25,8 +25,8 @@ navegación.
 | Monorepo (frontend + backend + docs + infra) | ✅ Estructurado |
 | Frontend navegable (9 pantallas, datos demo) | ✅ Compila y arranca |
 | Backend FastAPI modular con `/api/v1` y `/health` | ✅ Arranca; auth implementado; resto de módulos con stubs 501 |
-| Base de datos PostgreSQL | ✅ Instancia dev activa (nativa); migraciones Alembic inicializadas (roles, usuarios) |
-| Autenticación JWT | ⏳ Login, /auth/me y protección de endpoints por rol; faltan seeds (Fase 2) |
+| Base de datos PostgreSQL | ✅ Instancia dev activa (nativa); migraciones y seeds activos (roles y usuarios demo) |
+| Autenticación JWT | ✅ Completa (Fase 2): login, /auth/me, protección por rol y seeds |
 | Docker Compose (perfiles dev) | 📄 Listo; falta validar con Docker Desktop instalado |
 
 Las pantallas funcionan con **datos ficticios en memoria**; ninguna operación
@@ -101,6 +101,7 @@ npm install
    ```
    Script idempotente: crea rol `aereovia` y base `aereovia`. Con Docker,
    `docker compose up -d` la crea sola (omitir este paso).
+   Después de crear la base: aplicar migraciones y seeds (ver la sección Migraciones más abajo).
 6. **Arrancar todo**: `npm run dev`
 
 ## Ejecución
@@ -135,6 +136,15 @@ alembic current           # revision aplicada en la base
 
 Detalle y flujo para generar nuevas migraciones en
 [`database/migrations/README.md`](database/migrations/README.md).
+Datos demo (roles y usuarios de prueba, idempotentes):
+
+```powershell
+backend\.venv\Scripts\python database\seeds\seed.py
+```
+
+La password del admin inicial es privada (`SEED_ADMIN_PASSWORD` en
+`backend/.env`, nunca en el repositorio); las credenciales demo están
+documentadas en [`database/seeds/README.md`](database/seeds/README.md).
 
 ### Sin venv local (backend en Docker)
 
