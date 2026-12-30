@@ -29,6 +29,18 @@ export interface MedicineCreatePayload {
   storage: "ambient" | "cold";
 }
 
+/** Partial medicine update; the backend keeps `code` immutable. */
+export interface MedicineUpdatePayload {
+  name?: string;
+  category?: string;
+  presentation?: string;
+  unit?: string;
+  unit_weight_kg?: number;
+  expiry_date?: string;
+  supplier?: string;
+  storage?: "ambient" | "cold";
+}
+
 export interface StockCreatePayload {
   medicine_id: number;
   location_id: number;
@@ -87,10 +99,37 @@ export async function createMedicine(
   return data;
 }
 
+export async function updateMedicine(
+  medicineId: number,
+  payload: MedicineUpdatePayload,
+): Promise<ApiMedicine> {
+  const { data } = await api.patch<ApiMedicine>(
+    `/inventory/medicines/${medicineId}`,
+    payload,
+  );
+  return data;
+}
+
+/** Remove a medicine that has no stock records (create compensation). */
+export async function deleteMedicine(medicineId: number): Promise<void> {
+  await api.delete(`/inventory/medicines/${medicineId}`);
+}
+
 export async function createStock(
   payload: StockCreatePayload,
 ): Promise<StockRecord> {
   const { data } = await api.post<StockRecord>("/inventory/stock", payload);
+  return data;
+}
+
+/** Update the min-stock threshold of one inventory record (configuration). */
+export async function updateStockThreshold(
+  inventoryId: number,
+  minStock: number,
+): Promise<StockRecord> {
+  const { data } = await api.patch<StockRecord>(`/inventory/stock/${inventoryId}`, {
+    min_stock: minStock,
+  });
   return data;
 }
 
@@ -127,7 +166,7 @@ export function mergeMedicineStock(
   });
 }
 
-/** Human label for the origin warehouse used by initial stock creation. */
+/** Numeric id of the origin warehouse used for initial stock creation. */
 export async function resolveOriginLocationId(): Promise<number> {
   const locations = await listLocations();
   const origin = locations.find((l) => l.type === "origen") ?? locations[0];
