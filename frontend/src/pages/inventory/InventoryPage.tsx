@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PackagePlus, Search, Eye, Package, RefreshCw, TriangleAlert } from "lucide-react";
-import type { MedicineView, StockAlert } from "../../types/api";
+import type { MedicineView, StockAlert, StockRecord } from "../../types/api";
 import {
   listAlerts,
   listMedicines,
   listStock,
   mergeMedicineStock,
 } from "../../services/inventory";
+import { useAuth } from "../../contexts/AuthContext";
+import { canInventoryWrite } from "../../utils/permissions";
 import { stockStatusOf, STOCK_STATUS } from "../../utils/statusMaps";
 import { formatNumber } from "../../utils/format";
 import { apiErrorMessage } from "../../utils/apiErrors";
@@ -19,6 +21,9 @@ import { MedicineForm } from "../../components/inventory/MedicineForm";
 import { MedicineDetail } from "../../components/inventory/MedicineDetail";
 
 type StatusFilter = "all" | "ok" | "low" | "out";
+
+/** Max medicine codes shown in the alert banner before the "+N more". */
+const ALERT_PREVIEW_COUNT = 6;
 
 const stockRatio = (m: MedicineView) =>
   Math.min(100, (m.stock / Math.max(1, m.minStock)) * 100);
@@ -38,8 +43,14 @@ const STATUS_EDGE: Record<"ok" | "low" | "out", string> = {
  * by the backend and every stock change is audited server-side.
  */
 export default function InventoryPage() {
+  const { user } = useAuth();
+  // Mirrors the backend matrix (utils/permissions.ts); the API is the
+  // real enforcement, this only hides the mutation controls.
+  const canWrite = canInventoryWrite(user);
+
   const [views, setViews] = useState<MedicineView[]>([]);
   const [alerts, setAlerts] = useState<StockAlert[]>([]);
+  const [stockRecords, setStockRecords] = useState<StockRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,20 +58,26 @@ export default function InventoryPage() {
   const [category, setCategory] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<MedicineView | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
+  /** Reload everything; resolves false when the catalog itself failed. */
+  const load = useCallback(async (): Promise<boolean> => {
     try {
       setError(null);
-      const [medicines, stock, alertList] = await Promise.all([
-        listMedicines(),
-        listStock(),
-        listAlerts(),
-      ]);
+      const [medicines, stock] = await Promise.all([listMedicines(), listStock()]);
       setViews(mergeMedicineStock(medicines, stock));
-      setAlerts(alertList);
+      setStockRecords(stock);
+      try {
+        setAlerts(await listAlerts());
+      } catch {
+        // The alert banner is derived read-only data: when it fails the
+        // catalog must still render, keeping the last known alerts.
+      }
+      return true;
     } catch (err) {
       setError(apiErrorMessage(err, "No se pudo cargar el inventario desde la API."));
+      return false;
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -71,9 +88,9 @@ export default function InventoryPage() {
     void load();
   }, [load]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<boolean> => {
     setRefreshing(true);
-    await load();
+    return load();
   }, [load]);
 
   const categories = useMemo(() => {
@@ -120,6 +137,25 @@ export default function InventoryPage() {
     { key: "out", label: "Agotado", value: counts.out, dot: "bg-danger", num: "text-danger" },
   ];
 
+  const alertCodes = alerts.map((a) => a.medicine_code);
+  const shownAlertCodes = alertCodes.slice(0, ALERT_PREVIEW_COUNT).join(", ");
+  const extraAlerts = alertCodes.length - ALERT_PREVIEW_COUNT;
+
+  // After a save: refresh from the DB and, on edit, reopen the detail
+  // with the persisted data so the update is visible immediately.
+  const handleSaved = () => {
+    if (editing) {
+      const editedId = editing.id;
+      // Reopen only when the reload succeeded: otherwise the modal would
+      // cover the page error banner and show stale pre-edit data.
+      void refresh().then((ok) => {
+        if (ok) setSelectedId(editedId);
+      });
+    } else {
+      void refresh();
+    }
+  };
+
   return (
     <div>
       <PageHeader
@@ -131,10 +167,12 @@ export default function InventoryPage() {
               <RefreshCw size={15} className={refreshing ? "animate-spin" : undefined} />
               Actualizar
             </Button>
-            <Button variant="primary" onClick={() => setFormOpen(true)}>
-              <PackagePlus size={16} />
-              Registrar medicamento
-            </Button>
+            {canWrite ? (
+              <Button variant="primary" onClick={() => setFormOpen(true)}>
+                <PackagePlus size={16} />
+                Registrar medicamento
+              </Button>
+            ) : null}
           </div>
         }
       />
@@ -144,7 +182,8 @@ export default function InventoryPage() {
           <TriangleAlert size={14} className="shrink-0" />
           <span>
             <strong>{alerts.length}</strong>{" alerta(s) de stock calculadas por el backend: "}
-            {alerts.map((a) => a.medicine_code).join(", ")}
+            {shownAlertCodes}
+            {extraAlerts > 0 ? ` \u2026y ${extraAlerts} m\u00e1s` : ""}
           </span>
         </div>
       ) : null}
@@ -287,14 +326,24 @@ export default function InventoryPage() {
       )}
 
       <MedicineForm
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        onCreated={() => void refresh()}
+        open={formOpen || editing !== null}
+        medicine={editing}
+        stockRecords={stockRecords}
+        onClose={() => {
+          setFormOpen(false);
+          setEditing(null);
+        }}
+        onSaved={handleSaved}
       />
       {selected ? (
         <MedicineDetail
           medicine={selected}
+          stockRecords={stockRecords}
           onClose={() => setSelectedId(null)}
+          onEdit={() => {
+            setEditing(selected);
+            setSelectedId(null);
+          }}
           onChanged={() => void refresh()}
         />
       ) : null}
