@@ -86,7 +86,7 @@ sequenceDiagram
     F->>B: POST /api/v1/requests (Fase 4)
     B->>D: persistir solicitud
     U->>F: 2. Aprueba solicitud
-    F->>B: PATCH /requests/{id}/status
+    F->>B: POST /requests/{id}/transitions (Fase 4)
     U->>F: 3. Planifica ruta y selecciona aeronave
     F->>B: GET /routes + /aircraft (compatibilidad)
     B-->>F: distancia (Haversine), tiempo, batería estimada

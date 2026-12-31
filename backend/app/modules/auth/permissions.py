@@ -46,15 +46,40 @@ USERS_ACTIVATE = "users:activate"
 # Phase 3: medicines catalog, stock levels, audit movements, alerts.
 INVENTORY_READ = "inventory:read"
 INVENTORY_WRITE = "inventory:write"
+# Phase 4: supply request lifecycle. One action per transition so this
+# matrix stays the single source of truth for who can move the flow.
+REQUESTS_READ = "requests:read"
+REQUESTS_CREATE = "requests:create"
+REQUESTS_APPROVE = "requests:approve"      # pendiente -> aprobada
+REQUESTS_PLAN = "requests:plan"            # aprobada -> en_planificacion
+REQUESTS_DISPATCH = "requests:dispatch"    # en_planificacion -> en_transporte
+REQUESTS_RECEIVE = "requests:receive"      # en_transporte -> recibida
+REQUESTS_CANCEL = "requests:cancel"        # active states -> cancelada
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ADMIN_ROLE: frozenset({ALL_PERMISSIONS}),
     # Phase 3 (inventory): the warehouse keeper manages stock; every
     # operational role keeps read visibility for its own workflow.
-    PLANNER_ROLE: frozenset({INVENTORY_READ}),
-    WAREHOUSE_KEEPER_ROLE: frozenset({INVENTORY_READ, INVENTORY_WRITE}),
-    AUDITOR_ROLE: frozenset({INVENTORY_READ}),
-    REQUESTER_ROLE: frozenset({INVENTORY_READ}),
+    # Phase 4 (requests): the planner approves and plans requests, the
+    # warehouse keeper dispatches and receives them, the requester
+    # creates them and cancels its own (ownership enforced in the
+    # requests module), the auditor reads the whole flow.
+    PLANNER_ROLE: frozenset(
+        {INVENTORY_READ, REQUESTS_READ, REQUESTS_APPROVE, REQUESTS_PLAN}
+    ),
+    WAREHOUSE_KEEPER_ROLE: frozenset(
+        {
+            INVENTORY_READ,
+            INVENTORY_WRITE,
+            REQUESTS_READ,
+            REQUESTS_DISPATCH,
+            REQUESTS_RECEIVE,
+        }
+    ),
+    AUDITOR_ROLE: frozenset({INVENTORY_READ, REQUESTS_READ}),
+    REQUESTER_ROLE: frozenset(
+        {INVENTORY_READ, REQUESTS_READ, REQUESTS_CREATE, REQUESTS_CANCEL}
+    ),
 }
 
 
