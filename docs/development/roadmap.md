@@ -1,7 +1,7 @@
 # Hoja de Ruta — Plataforma Aereovía
 
 Fases del desarrollo, con objetivo, módulos, funcionalidades, dependencias y
-criterios de aceptación. **Fase 3 completada; la siguiente es la Fase 4.**
+criterios de aceptación. **Fase 4 completada; la siguiente es la Fase 5.**
 
 ## FASE 1 — Arquitectura y prototipo visual ✅ (completada)
 
@@ -44,7 +44,7 @@ criterios de aceptación. **Fase 3 completada; la siguiente es la Fase 4.**
 - **Módulos:** `requests`.
 - **Funcionalidades:** crear solicitudes con ítems, transiciones de estado
   (pendiente → aprobada → en planificación → en transporte → recibida/cancelada),
-  validación de permisos por rol, notificaciones básicas.
+  validación de permisos por rol, notificaciones básicas (diferidas).
 - **Dependencias:** Fase 3 (validar existencia de medicamentos).
 - **Criterios:** transiciones validadas en backend (no solo UI); historial
   consultable; auditoría de cambios.

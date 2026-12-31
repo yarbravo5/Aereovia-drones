@@ -33,7 +33,7 @@ def test_module_stub_returns_501_for_authenticated_call(
     api_client, admin_token
 ) -> None:
     response = api_client.get(
-        "/api/v1/requests/", headers={"Authorization": f"Bearer {admin_token}"}
+        "/api/v1/aircraft/", headers={"Authorization": f"Bearer {admin_token}"}
     )
     assert response.status_code == 501
     assert "not implemented" in response.json()["detail"]

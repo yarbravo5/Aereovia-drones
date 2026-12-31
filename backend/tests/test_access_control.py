@@ -35,7 +35,7 @@ def test_operational_stub_rejects_missing_token_with_401(
 def test_operational_stub_still_501_for_authenticated_call(
     api_client: TestClient, admin_token: str
 ) -> None:
-    response = api_client.get("/api/v1/requests/", headers=auth_headers(admin_token))
+    response = api_client.get("/api/v1/aircraft/", headers=auth_headers(admin_token))
     assert response.status_code == 501
     assert "not implemented" in response.json()["detail"]
 

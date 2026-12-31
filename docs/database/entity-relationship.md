@@ -2,8 +2,8 @@
 
 > Prototipo — Fase 1. Modelo previsto para la base de datos PostgreSQL.
 > Los modelos SQLAlchemy iniciales están preparados en `backend/app/modules/*`
-> (modelos SQLAlchemy por fase: usuarios, roles e inventario implementados; aeronave preparada para su fase);
-> las migraciones viven en `database/migrations/` (inicializadas por fase: roles, usuarios e inventario).
+> (modelos SQLAlchemy por fase: usuarios, roles, inventario y solicitudes implementados; aeronave preparada para su fase);
+> las migraciones viven en `database/migrations/` (inicializadas por fase: roles, usuarios, inventario y solicitudes).
 
 ## 1. Diagrama ER (Mermaid)
 

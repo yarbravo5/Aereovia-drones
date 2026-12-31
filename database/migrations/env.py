@@ -36,6 +36,7 @@ from app.database.base import Base  # noqa: E402
 # their model imports here BEFORE running `alembic revision --autogenerate`.
 import app.modules.users.models  # noqa: E402, F401
 import app.modules.inventory.models  # noqa: E402, F401
+import app.modules.requests.models  # noqa: E402, F401
 
 config = context.config
 
