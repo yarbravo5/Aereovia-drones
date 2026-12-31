@@ -1,6 +1,6 @@
 # Database seeds
 
-Demo data for the Aereovia platform (Phases 2-3). Runs AFTER the Alembic
+Demo data for the Aereovia platform (Phases 2-4). Runs AFTER the Alembic
 migrations and is safe to execute any number of times.
 
 ## How to run (from the repository root)
@@ -34,6 +34,15 @@ with a hint to run `alembic upgrade head` first.
   threshold and MED-006 is out of stock, so
   GET /api/v1/inventory/alerts returns demo data.
 
+- Demo history (Phase 4): seven historical supply requests
+  (SOL-2026-101..107) in the five resting workflow states - three
+  received, one in transit, one approved, one pending and one cancelled
+  - with their complete audited status chains and the inventory
+  movements coherent with them: dispatched requests left the Tunal
+  warehouse (the hospital-side inventory is Phase 8 territory), so the
+  dashboard metrics start populated and every stock level is
+  reconstructible from the movement ledger.
+
 DEMO credentials for local development only - never use them outside
 the simulated environment.
 
@@ -60,6 +69,15 @@ manager), never through the repository.
   users are never modified (the admin API stays the source of truth).
 - The admin password is only refreshed when SEED_ADMIN_PASSWORD is set,
   so a one-time random value never overwrites a working account.
+- The demo history (requests + movements) is created only when no
+  request exists yet: user-created requests are never touched and a
+  second run is a no-op.
+- Databases seeded before the demo history (Phase 3-only seed) keep
+  their stock levels: a `seed: historic top-up` entrada restores the
+  amount consumed by the historical dispatches, so the ledger stays
+  coherent. The legacy path backdates the dispatches before the
+  original seed time (a documented narrative limitation; fresh
+  databases get a perfectly ordered ledger).
 
 Operational seeds (demo medicines, aircraft, ...) will be added per
 roadmap phase following this same pattern.
