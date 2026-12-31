@@ -1,10 +1,18 @@
-import type { Medicine } from "../../types";
 import { stockStatusOf } from "../../utils/statusMaps";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Badge } from "../ui/Badge";
 
+/** Structural subset the widget renders (mock Medicine or MedicineView). */
+interface StockSummary {
+  id: number | string;
+  code: string;
+  name: string;
+  stock: number;
+  minStock: number;
+}
+
 /** List of medicines at or below their minimum stock (dashboard widget). */
-export function LowStockList({ medicines }: { medicines: Medicine[] }) {
+export function LowStockList({ medicines }: { medicines: StockSummary[] }) {
   const sorted = [...medicines]
     .filter((m) => m.stock <= m.minStock)
     .sort((a, b) => a.stock / Math.max(1, a.minStock) - b.stock / Math.max(1, b.minStock))

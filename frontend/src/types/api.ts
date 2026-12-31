@@ -97,3 +97,50 @@ export interface MedicineView {
   supplier: string;
   storage: StorageKind;
 }
+
+// ---------------------------------------------------------------- requests
+
+/** Backend lifecycle values (docs/database/entity-relationship.md). */
+export type ApiRequestStatus =
+  | "pendiente"
+  | "aprobada"
+  | "en_planificacion"
+  | "en_transporte"
+  | "recibida"
+  | "cancelada";
+
+export type ApiRequestPriority = "low" | "medium" | "high" | "urgent";
+
+export interface ApiRequestItem {
+  medicine_id: number;
+  medicine_code: string;
+  medicine_name: string;
+  quantity: number;
+  unit_weight_kg: number;
+}
+
+export interface ApiSupplyRequest {
+  id: number;
+  code: string;
+  created_at: string;
+  updated_at: string;
+  requester_id: number;
+  requester_email: string;
+  destination_id: number;
+  destination_name: string;
+  priority: ApiRequestPriority;
+  status: ApiRequestStatus;
+  notes: string | null;
+  items: ApiRequestItem[];
+}
+
+/** Status history entry; from_status is null only for the creation event. */
+export interface ApiRequestHistoryEntry {
+  id: number;
+  from_status: ApiRequestStatus | null;
+  to_status: ApiRequestStatus;
+  user_id: number;
+  user_email: string;
+  notes: string | null;
+  created_at: string;
+}
