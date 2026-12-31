@@ -30,8 +30,10 @@ import { REQUEST_STATUS } from "../../utils/statusMaps";
 import type { RequestStatus } from "../../types";
 import { formatKm } from "../../utils/geo";
 import { estimateFlightMinutes } from "../../utils/simulation";
+import { useToast } from "../../contexts/ToastContext";
 import { apiErrorMessage } from "../../utils/apiErrors";
 import { PageHeader } from "../../components/common/PageHeader";
+import { LoadingState } from "../../components/ui/LoadingState";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { HBarList, VBarChart } from "../../components/ui/charts";
 import { LowStockList } from "../../components/dashboard/LowStockList";
@@ -65,6 +67,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { toastError } = useToast();
 
   const load = useCallback(async (): Promise<boolean> => {
     try {
@@ -89,13 +92,15 @@ export default function DashboardPage() {
       setLocations(locationList);
       return true;
     } catch (err) {
-      setError(apiErrorMessage(err, "No se pudo cargar el tablero desde la API."));
+      const message = apiErrorMessage(err, "No se pudo cargar el tablero desde la API.");
+      setError(message);
+      toastError(message);
       return false;
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [toastError]);
 
   useEffect(() => {
     void load();
@@ -194,7 +199,7 @@ export default function DashboardPage() {
       {error ? (
         <div className="mb-4 flex flex-col gap-2 rounded-[4px] border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-medium">{error}</span>
-          <Button variant="outline" size="sm" onClick={() => void refresh()}>
+          <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={refreshing}>
             <RefreshCw size={13} />
             Reintentar
           </Button>
@@ -202,11 +207,10 @@ export default function DashboardPage() {
       ) : null}
 
       {loading ? (
-        <div className="rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
-          <Radar size={28} strokeWidth={1.5} className="mx-auto animate-pulse text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-ink">{"Cargando el tablero\u2026"}</p>
-          <p className="mt-1 text-xs text-ink-soft">Consultando la API del backend.</p>
-        </div>
+        <LoadingState
+          title={"Cargando el tablero\u2026"}
+          subtitle="Consultando la API del backend."
+        />
       ) : (
         <>
           <section className="av-card-enter mb-4 overflow-hidden rounded-lg border border-line bg-surface">

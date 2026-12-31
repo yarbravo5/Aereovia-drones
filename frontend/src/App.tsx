@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
 import { MockDataProvider } from "./contexts/MockDataContext";
+import { ToastProvider } from "./contexts/ToastContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import LoginPage from "./pages/auth/LoginPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
@@ -40,26 +41,28 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <MockDataProvider>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route element={<RequireAuth />}>
-              <Route element={<MainLayout />}>
-                <Route index element={<Navigate to="/dashboard" replace />} />
-                <Route path="dashboard" element={<DashboardPage />} />
-                <Route path="inventory" element={<InventoryPage />} />
-                <Route path="requests" element={<RequestsPage />} />
-                <Route path="aircraft" element={<AircraftPage />} />
-                <Route path="routes" element={<RoutePlanningPage />} />
-                <Route path="missions" element={<MissionsPage />} />
-                <Route path="simulation" element={<SimulationPage />} />
-                <Route path="reports" element={<ReportsPage />} />
-                <Route path="settings" element={<SettingsPage />} />
+        <ToastProvider>
+          <MockDataProvider>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route element={<RequireAuth />}>
+                <Route element={<MainLayout />}>
+                  <Route index element={<Navigate to="/dashboard" replace />} />
+                  <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="inventory" element={<InventoryPage />} />
+                  <Route path="requests" element={<RequestsPage />} />
+                  <Route path="aircraft" element={<AircraftPage />} />
+                  <Route path="routes" element={<RoutePlanningPage />} />
+                  <Route path="missions" element={<MissionsPage />} />
+                  <Route path="simulation" element={<SimulationPage />} />
+                  <Route path="reports" element={<ReportsPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                </Route>
               </Route>
-            </Route>
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </MockDataProvider>
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </MockDataProvider>
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   );

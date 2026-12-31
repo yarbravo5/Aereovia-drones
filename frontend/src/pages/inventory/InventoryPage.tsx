@@ -11,8 +11,10 @@ import { useAuth } from "../../contexts/AuthContext";
 import { canInventoryWrite } from "../../utils/permissions";
 import { stockStatusOf, STOCK_STATUS } from "../../utils/statusMaps";
 import { formatNumber } from "../../utils/format";
+import { useToast } from "../../contexts/ToastContext";
 import { apiErrorMessage } from "../../utils/apiErrors";
 import { PageHeader } from "../../components/common/PageHeader";
+import { LoadingState } from "../../components/ui/LoadingState";
 import { Button } from "../../components/ui/Button";
 import { Input, Select } from "../../components/ui/Input";
 import { StatusBadge } from "../../components/ui/Badge";
@@ -54,6 +56,7 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { toastError } = useToast();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -76,13 +79,15 @@ export default function InventoryPage() {
       }
       return true;
     } catch (err) {
-      setError(apiErrorMessage(err, "No se pudo cargar el inventario desde la API."));
+      const message = apiErrorMessage(err, "No se pudo cargar el inventario desde la API.");
+      setError(message);
+      toastError(message);
       return false;
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [toastError]);
 
   useEffect(() => {
     void load();
@@ -191,7 +196,7 @@ export default function InventoryPage() {
       {error ? (
         <div className="mb-4 flex flex-col gap-2 rounded-[4px] border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-medium">{error}</span>
-          <Button variant="outline" size="sm" onClick={() => void refresh()}>
+          <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={refreshing}>
             <RefreshCw size={13} />
             Reintentar
           </Button>
@@ -199,11 +204,10 @@ export default function InventoryPage() {
       ) : null}
 
       {loading ? (
-        <div className="rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
-          <Package size={28} strokeWidth={1.5} className="mx-auto animate-pulse text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-ink">{"Cargando inventario\u2026"}</p>
-          <p className="mt-1 text-xs text-ink-soft">Consultando la API del backend.</p>
-        </div>
+        <LoadingState
+          title={"Cargando inventario\u2026"}
+          subtitle="Consultando la API del backend."
+        />
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -257,7 +261,7 @@ export default function InventoryPage() {
             </Select>
           </div>
 
-          {filtered.length === 0 ? (
+          {filtered.length === 0 && error === null ? (
             <div className="rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
               <Package size={28} strokeWidth={1.5} className="mx-auto text-slate-300" />
               <p className="mt-3 text-sm font-semibold text-ink">Sin resultados</p>

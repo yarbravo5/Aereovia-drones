@@ -12,6 +12,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { StatusBadge } from "../../components/ui/Badge";
 import { StatCard } from "../../components/ui/StatCard";
+import { EmptyRow } from "../../components/ui/Table";
 import { AircraftForm } from "../../components/aircraft/AircraftForm";
 
 function SpecItem({ icon: Icon, label, value }: { icon: typeof Gauge; label: string; value: string }) {
@@ -59,60 +60,68 @@ export default function AircraftPage() {
         <StatCard icon={Plane} label="En mantenimiento" value={maintenance} tone="warning" />
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {aircraft.map((a) => {
-          const flightMin = estimateFlightMinutes(ROUTE_DISTANCE_KM, a.cruiseSpeedKmh);
-          const coversRoute = canCoverAutonomy(flightMin, a.autonomyMin);
-          return (
-            <Card key={a.id} className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-semibold text-accent">{a.code}</p>
-                  <h3 className="truncate text-sm font-bold text-ink">{a.model}</h3>
-                  <p className="mt-0.5 text-xs text-ink-soft">
-                    {AIRCRAFT_TYPE_LABEL[a.type]}
-                  </p>
+      {aircraft.length === 0 ? (
+        <div className="mt-4 rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
+          <Plane size={28} strokeWidth={1.5} className="mx-auto text-slate-300" />
+          <p className="mt-3 text-sm font-semibold text-ink">Sin aeronaves</p>
+          <p className="mt-1 text-xs text-ink-soft">Registra la primera aeronave de la flota.</p>
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {aircraft.map((a) => {
+            const flightMin = estimateFlightMinutes(ROUTE_DISTANCE_KM, a.cruiseSpeedKmh);
+            const coversRoute = canCoverAutonomy(flightMin, a.autonomyMin);
+            return (
+              <Card key={a.id} className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] font-semibold text-accent">{a.code}</p>
+                    <h3 className="truncate text-sm font-bold text-ink">{a.model}</h3>
+                    <p className="mt-0.5 text-xs text-ink-soft">
+                      {AIRCRAFT_TYPE_LABEL[a.type]}
+                    </p>
+                  </div>
+                  <StatusBadge config={AIRCRAFT_STATUS[a.status]} />
                 </div>
-                <StatusBadge config={AIRCRAFT_STATUS[a.status]} />
-              </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <SpecItem icon={Gauge} label="Velocidad crucero" value={`${formatNumber(a.cruiseSpeedKmh)} km/h`} />
-                <SpecItem icon={Clock} label="Autonomía" value={`${a.autonomyMin} min`} />
-                <SpecItem icon={Weight} label="Carga máxima" value={`${a.payloadKg} kg`} />
-                <SpecItem icon={Battery} label="Batería" value={`${formatNumber(a.batteryWh)} Wh`} />
-              </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <SpecItem icon={Gauge} label="Velocidad crucero" value={`${formatNumber(a.cruiseSpeedKmh)} km/h`} />
+                  <SpecItem icon={Clock} label="Autonomía" value={`${a.autonomyMin} min`} />
+                  <SpecItem icon={Weight} label="Carga máxima" value={`${a.payloadKg} kg`} />
+                  <SpecItem icon={Battery} label="Batería" value={`${formatNumber(a.batteryWh)} Wh`} />
+                </div>
 
-              <div
-                className={`mt-4 rounded-[3px] border px-3 py-2 text-[11px] leading-relaxed ${
-                  coversRoute
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-amber-200 bg-amber-50 text-amber-700"
-                }`}
-              >
-                {coversRoute ? (
-                  <>
-                    Cubre la ruta demo (44.4 km) en ~{Math.round(flightMin)} min de vuelo
-                    (autonomía {a.autonomyMin} min).
-                  </>
-                ) : (
-                  <>
-                    No cubre la ruta demo: requiere ~{Math.round(flightMin)} min con autonomía
-                    de {a.autonomyMin} min. Úsala en escenarios más cortos.
-                  </>
-                )}
-              </div>
+                <div
+                  className={`mt-4 rounded-[3px] border px-3 py-2 text-[11px] leading-relaxed ${
+                    coversRoute
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-amber-200 bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {coversRoute ? (
+                    <>
+                      Cubre la ruta demo (44.4 km) en ~{Math.round(flightMin)} min de vuelo
+                      (autonomía {a.autonomyMin} min).
+                    </>
+                  ) : (
+                    <>
+                      No cubre la ruta demo: requiere ~{Math.round(flightMin)} min con autonomía
+                      de {a.autonomyMin} min. Úsala en escenarios más cortos.
+                    </>
+                  )}
+                </div>
 
-              {a.notes ? (
-                <p className="mt-3 flex items-start gap-1.5 text-[11px] text-ink-soft">
-                  <Package size={12} className="mt-0.5 shrink-0" />
-                  {a.notes}
-                </p>
-              ) : null}
-            </Card>
-          );
-        })}
-      </div>
+                {a.notes ? (
+                  <p className="mt-3 flex items-start gap-1.5 text-[11px] text-ink-soft">
+                    <Package size={12} className="mt-0.5 shrink-0" />
+                    {a.notes}
+                  </p>
+                ) : null}
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       <Card className="mt-6 overflow-x-auto">
         <div className="border-b border-line px-5 py-4">
@@ -129,20 +138,24 @@ export default function AircraftPage() {
             </tr>
           </thead>
           <tbody>
-            {aircraft.map((a: Aircraft) => (
-              <tr key={a.id} className="border-b border-line/60 last:border-0 hover:bg-canvas/40">
-                <td className="px-4 py-3 font-mono text-xs font-semibold text-accent">{a.code}</td>
-                <td className="px-4 py-3 font-medium text-ink">{a.model}</td>
-                <td className="px-4 py-3 text-ink-soft">{AIRCRAFT_TYPE_LABEL[a.type]}</td>
-                <td className="px-4 py-3 text-ink-soft">{a.cruiseSpeedKmh} km/h</td>
-                <td className="px-4 py-3 text-ink-soft">{a.autonomyMin} min</td>
-                <td className="px-4 py-3 text-ink-soft">{a.payloadKg} kg</td>
-                <td className="px-4 py-3 text-ink-soft">{a.batteryWh} Wh</td>
-                <td className="px-4 py-3">
-                  <StatusBadge config={AIRCRAFT_STATUS[a.status]} />
-                </td>
-              </tr>
-            ))}
+            {aircraft.length === 0 ? (
+              <EmptyRow colSpan={8} message="Sin aeronaves registradas." />
+            ) : (
+              aircraft.map((a: Aircraft) => (
+                <tr key={a.id} className="border-b border-line/60 last:border-0 hover:bg-canvas/40">
+                  <td className="px-4 py-3 font-mono text-xs font-semibold text-accent">{a.code}</td>
+                  <td className="px-4 py-3 font-medium text-ink">{a.model}</td>
+                  <td className="px-4 py-3 text-ink-soft">{AIRCRAFT_TYPE_LABEL[a.type]}</td>
+                  <td className="px-4 py-3 text-ink-soft">{a.cruiseSpeedKmh} km/h</td>
+                  <td className="px-4 py-3 text-ink-soft">{a.autonomyMin} min</td>
+                  <td className="px-4 py-3 text-ink-soft">{a.payloadKg} kg</td>
+                  <td className="px-4 py-3 text-ink-soft">{a.batteryWh} Wh</td>
+                  <td className="px-4 py-3">
+                    <StatusBadge config={AIRCRAFT_STATUS[a.status]} />
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </Card>

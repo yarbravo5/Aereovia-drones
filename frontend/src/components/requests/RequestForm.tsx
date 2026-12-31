@@ -5,6 +5,7 @@ import type { ApiMedicine, LocationRecord } from "../../types/api";
 import type { RequestPriority } from "../../types";
 import { createRequest } from "../../services/requests";
 import { useAuth } from "../../contexts/AuthContext";
+import { useToast } from "../../contexts/ToastContext";
 import { apiErrorMessage } from "../../utils/apiErrors";
 import { REQUEST_PRIORITY } from "../../utils/statusMaps";
 import { formatWeight } from "../../utils/format";
@@ -45,6 +46,7 @@ export function RequestForm({
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState<DraftItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { toastError } = useToast();
   const [submitting, setSubmitting] = useState(false);
 
   const destination = destinations[0] ?? null;
@@ -103,7 +105,9 @@ export function RequestForm({
       onCreated();
       onClose();
     } catch (err) {
-      setError(apiErrorMessage(err, "No se pudo registrar la solicitud."));
+      const message = apiErrorMessage(err, "No se pudo registrar la solicitud.");
+      setError(message);
+      toastError(message);
     } finally {
       setSubmitting(false);
     }

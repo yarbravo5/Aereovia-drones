@@ -10,6 +10,7 @@ import {
 } from "../../services/inventory";
 import type { MedicineCreatePayload } from "../../services/inventory";
 import type { MedicineView, StockRecord } from "../../types/api";
+import { useToast } from "../../contexts/ToastContext";
 import { apiErrorMessage } from "../../utils/apiErrors";
 import { Field, Input, Select } from "../ui/Input";
 import { Button } from "../ui/Button";
@@ -84,6 +85,7 @@ export function MedicineForm({
   const editing = medicine !== null;
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState<string | null>(null);
+  const { toastError } = useToast();
   const [submitting, setSubmitting] = useState(false);
 
   const stockRecord = editing
@@ -144,12 +146,12 @@ export function MedicineForm({
               // Catalog fields persisted; only the threshold failed. The
               // modal stays open with a specific message and a retry is
               // safe (both PATCHes are idempotent).
-              setError(
-                apiErrorMessage(
-                  thresholdErr,
-                  "El cat\u00e1logo se actualiz\u00f3, pero el umbral de stock no pudo guardarse. Int\u00e9ntalo de nuevo.",
-                ),
+              const message = apiErrorMessage(
+                thresholdErr,
+                "El cat\u00e1logo se actualiz\u00f3, pero el umbral de stock no pudo guardarse. Int\u00e9ntalo de nuevo.",
               );
+              setError(message);
+              toastError(message);
               return;
             }
           }
@@ -179,14 +181,14 @@ export function MedicineForm({
           } catch {
             // Compensation failed too: the medicine stays without stock.
           }
-          setError(
-            apiErrorMessage(
-              stockErr,
-              compensated
-                ? "No se pudo crear el stock inicial; el medicamento fue retirado. Int\u00e9ntalo de nuevo."
-                : "El medicamento qued\u00f3 registrado sin stock inicial. Pulsa Actualizar y ed\u00edtalo m\u00e1s tarde.",
-            ),
+          const message = apiErrorMessage(
+            stockErr,
+            compensated
+              ? "No se pudo crear el stock inicial; el medicamento fue retirado. Int\u00e9ntalo de nuevo."
+              : "El medicamento qued\u00f3 registrado sin stock inicial. Pulsa Actualizar y ed\u00edtalo m\u00e1s tarde.",
           );
+          setError(message);
+          toastError(message);
           if (!compensated) {
             // Refresh so the half-created medicine is visible and editable.
             onSaved();
@@ -197,14 +199,14 @@ export function MedicineForm({
       onSaved();
       onClose();
     } catch (err) {
-      setError(
-        apiErrorMessage(
-          err,
-          editing
-            ? "No se pudo guardar el cambio."
-            : "No se pudo registrar el medicamento.",
-        ),
+      const message = apiErrorMessage(
+        err,
+        editing
+          ? "No se pudo guardar el cambio."
+          : "No se pudo registrar el medicamento.",
       );
+      setError(message);
+      toastError(message);
     } finally {
       setSubmitting(false);
     }
