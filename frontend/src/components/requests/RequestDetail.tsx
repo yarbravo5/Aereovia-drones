@@ -10,6 +10,7 @@ import {
 } from "../../services/requests";
 import { useAuth } from "../../contexts/AuthContext";
 import { canTransitionRequest } from "../../utils/permissions";
+import { useToast } from "../../contexts/ToastContext";
 import { apiErrorMessage } from "../../utils/apiErrors";
 import { REQUEST_PRIORITY, REQUEST_STATUS } from "../../utils/statusMaps";
 import { formatDateTime, formatWeight } from "../../utils/format";
@@ -65,6 +66,7 @@ export function RequestDetail({
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { toastError } = useToast();
   const [history, setHistory] = useState<ApiRequestHistoryEntry[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
 
@@ -76,7 +78,9 @@ export function RequestDetail({
     try {
       setHistory(await listRequestHistory(requestId));
     } catch (err) {
-      setError(apiErrorMessage(err, "No se pudo cargar el historial."));
+      const message = apiErrorMessage(err, "No se pudo cargar el historial.");
+      setError(message);
+      toastError(message);
     } finally {
       setLoadingHistory(false);
     }
@@ -105,7 +109,9 @@ export function RequestDetail({
       await loadHistory();
       onChanged();
     } catch (err) {
-      setError(apiErrorMessage(err, "No se pudo actualizar el estado."));
+      const message = apiErrorMessage(err, "No se pudo actualizar el estado.");
+      setError(message);
+      toastError(message);
     } finally {
       setBusy(false);
     }
@@ -195,8 +201,8 @@ export function RequestDetail({
         </p>
         {loadingHistory ? (
           <p className="px-3 py-4 text-[11px] text-ink-soft">{"Cargando historial\u2026"}</p>
-        ) : history.length === 0 ? (
-          <p className="px-3 py-4 text-[11px] text-ink-soft">Sin movimientos registrados.</p>
+        ) : history.length === 0 && error === null ? (
+          <p className="px-3 py-4 text-[11px] text-ink-soft">Sin transiciones registradas.</p>
         ) : (
           <ul className="max-h-56 overflow-y-auto">
             {history.map((entry) => (

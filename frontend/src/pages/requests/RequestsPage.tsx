@@ -8,8 +8,10 @@ import { useAuth } from "../../contexts/AuthContext";
 import { canCreateRequest } from "../../utils/permissions";
 import { REQUEST_STATUS } from "../../utils/statusMaps";
 import { formatDate } from "../../utils/format";
+import { useToast } from "../../contexts/ToastContext";
 import { apiErrorMessage } from "../../utils/apiErrors";
 import { PageHeader } from "../../components/common/PageHeader";
+import { LoadingState } from "../../components/ui/LoadingState";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { StatusBadge } from "../../components/ui/Badge";
@@ -62,6 +64,7 @@ export default function RequestsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { toastError } = useToast();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<RequestStatus | "all">("all");
   const [formOpen, setFormOpen] = useState(false);
@@ -80,13 +83,15 @@ export default function RequestsPage() {
       setDestinations(locations.filter((location) => location.type === "destino"));
       return true;
     } catch (err) {
-      setError(apiErrorMessage(err, "No se pudo cargar las solicitudes desde la API."));
+      const message = apiErrorMessage(err, "No se pudo cargar las solicitudes desde la API.");
+      setError(message);
+      toastError(message);
       return false;
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [toastError]);
 
   useEffect(() => {
     void load();
@@ -153,7 +158,7 @@ export default function RequestsPage() {
       {error ? (
         <div className="mb-4 flex flex-col gap-2 rounded-[4px] border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-medium">{error}</span>
-          <Button variant="outline" size="sm" onClick={() => void refresh()}>
+          <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={refreshing}>
             <RefreshCw size={13} />
             Reintentar
           </Button>
@@ -161,11 +166,10 @@ export default function RequestsPage() {
       ) : null}
 
       {loading ? (
-        <div className="rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
-          <Inbox size={28} strokeWidth={1.5} className="mx-auto animate-pulse text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-ink">{"Cargando solicitudes\u2026"}</p>
-          <p className="mt-1 text-xs text-ink-soft">Consultando la API del backend.</p>
-        </div>
+        <LoadingState
+          title={"Cargando solicitudes\u2026"}
+          subtitle="Consultando la API del backend."
+        />
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4 lg:grid-cols-7">
@@ -205,7 +209,7 @@ export default function RequestsPage() {
             </div>
           </div>
 
-          {filtered.length === 0 ? (
+          {filtered.length === 0 && error === null ? (
             <div className="rounded-lg border border-dashed border-line bg-surface/50 py-16 text-center">
               <Inbox size={28} strokeWidth={1.5} className="mx-auto text-slate-300" />
               <p className="mt-3 text-sm font-semibold text-ink">Sin solicitudes</p>

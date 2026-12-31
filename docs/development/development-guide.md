@@ -103,6 +103,8 @@ levantarse en paralelo.
 **Nota sobre tiles del mapa:** MapLibre GL usa tiles raster de OpenStreetMap (respaldo satelital Esri); se necesita conexión
 a internet para ver el fondo del mapa (los marcadores funcionan igual).
 
+**Convención de feedback de API:** las pantallas que consumen la API usan `LoadingState` (spinner de primera carga) y el sistema de toasts global (`contexts/ToastContext.tsx` con `useToast()`): toda falla de una operación principal dispara `toastError(...)` además del banner o error inline correspondiente (las lecturas secundarias con degradación silenciosa, como alertas o etiquetas, lo documentan en el código), y los estados vacíos se muestran solo cuando no hay error de carga (nunca cuando falló). Al integrar endpoints nuevos, seguir el patrón de las páginas de inventario y solicitudes.
+
 ## 5. Docker Compose (base de datos y perfiles)
 
 Los servicios se organizan con perfiles para adaptar el stack al flujo de

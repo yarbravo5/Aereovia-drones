@@ -4,6 +4,7 @@ import type { MedicineView, MovementEntry, MovementType, StockRecord } from "../
 import { createMovement, listMovements } from "../../services/inventory";
 import { useAuth } from "../../contexts/AuthContext";
 import { canInventoryWrite } from "../../utils/permissions";
+import { useToast } from "../../contexts/ToastContext";
 import { apiErrorMessage } from "../../utils/apiErrors";
 import { formatDate, formatDateTime } from "../../utils/format";
 import { stockStatusOf, STOCK_STATUS } from "../../utils/statusMaps";
@@ -49,13 +50,16 @@ export function MedicineDetail({
   const [loadingMovements, setLoadingMovements] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { toastError } = useToast();
 
   const loadMovements = useCallback(async () => {
     setLoadingMovements(true);
     try {
       setMovements(await listMovements({ medicine_id: medicine.id, limit: 50 }));
     } catch (err) {
-      setError(apiErrorMessage(err, "No se pudo cargar la auditor\u00eda."));
+      const message = apiErrorMessage(err, "No se pudo cargar la auditor\u00eda.");
+      setError(message);
+      toastError(message);
     } finally {
       setLoadingMovements(false);
     }
@@ -87,7 +91,9 @@ export function MedicineDetail({
       await loadMovements();
       onChanged();
     } catch (err) {
-      setError(apiErrorMessage(err, "No se pudo registrar el movimiento."));
+      const message = apiErrorMessage(err, "No se pudo registrar el movimiento.");
+      setError(message);
+      toastError(message);
     } finally {
       setBusy(false);
     }
@@ -207,7 +213,7 @@ export function MedicineDetail({
         </p>
         {loadingMovements ? (
           <p className="px-3 py-4 text-[11px] text-ink-soft">{"Cargando movimientos\u2026"}</p>
-        ) : movements.length === 0 ? (
+        ) : movements.length === 0 && error === null ? (
           <p className="px-3 py-4 text-[11px] text-ink-soft">Sin movimientos registrados.</p>
         ) : (
           <ul className="max-h-56 overflow-y-auto">
