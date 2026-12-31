@@ -68,6 +68,7 @@ export interface SupplyRequest {
   status: RequestStatus;
   items: RequestItem[];
   destinationId: string;
+  destinationName?: string;
   notes?: string;
 }
 

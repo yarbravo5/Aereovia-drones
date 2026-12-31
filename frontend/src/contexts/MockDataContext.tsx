@@ -20,7 +20,6 @@ interface MockDataContextValue {
   aircraft: Aircraft[];
   addMedicine: (medicine: Medicine) => void;
   adjustMedicineStock: (medicineId: string, delta: number) => void;
-  addRequest: (request: SupplyRequest) => void;
   setRequestStatus: (requestId: string, status: SupplyRequest["status"]) => void;
   addMission: (mission: Mission) => void;
   setMissionStatus: (missionId: string, status: Mission["status"]) => void;
@@ -47,10 +46,6 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const addRequest = useCallback((request: SupplyRequest) => {
-    setRequests((prev) => [request, ...prev]);
-  }, []);
-
   const setRequestStatus = useCallback((requestId: string, status: SupplyRequest["status"]) => {
     setRequests((prev) => prev.map((r) => (r.id === requestId ? { ...r, status } : r)));
   }, []);
@@ -75,7 +70,6 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
       aircraft,
       addMedicine,
       adjustMedicineStock,
-      addRequest,
       setRequestStatus,
       addMission,
       setMissionStatus,
@@ -88,7 +82,6 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
       aircraft,
       addMedicine,
       adjustMedicineStock,
-      addRequest,
       setRequestStatus,
       addMission,
       setMissionStatus,

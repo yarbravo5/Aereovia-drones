@@ -1,5 +1,16 @@
+import { useCallback, useEffect, useState } from "react";
+import { ClipboardList } from "lucide-react";
+import type { ApiRequestHistoryEntry, ApiRequestStatus } from "../../types/api";
 import type { RequestStatus, SupplyRequest } from "../../types";
-import { useMockData } from "../../contexts/MockDataContext";
+import {
+  apiStatusToUi,
+  listRequestHistory,
+  transitionRequest,
+  UI_TO_API_STATUS,
+} from "../../services/requests";
+import { useAuth } from "../../contexts/AuthContext";
+import { canTransitionRequest } from "../../utils/permissions";
+import { apiErrorMessage } from "../../utils/apiErrors";
 import { REQUEST_PRIORITY, REQUEST_STATUS } from "../../utils/statusMaps";
 import { formatDateTime, formatWeight } from "../../utils/format";
 import { Button } from "../ui/Button";
@@ -8,8 +19,9 @@ import { StatusBadge } from "../ui/Badge";
 import { EmptyRow, Table, TBody, TD, THead, TR } from "../ui/Table";
 
 /**
- * Status transitions available in the demo workflow.
- * Each transition only updates the in-memory mock state.
+ * Status transitions offered by the workflow; each one calls
+ * POST /requests/{id}/transitions, where the backend validates the move
+ * (409 for invalid transitions) and appends the audited history entry.
  */
 const TRANSITIONS: Partial<Record<RequestStatus, { next: RequestStatus; label: string; variant: "primary" | "secondary" | "danger" | "outline" }[]>> = {
   pending: [
@@ -17,7 +29,7 @@ const TRANSITIONS: Partial<Record<RequestStatus, { next: RequestStatus; label: s
     { next: "cancelled", label: "Cancelar", variant: "danger" },
   ],
   approved: [
-    { next: "planning", label: "Enviar a planificación", variant: "primary" },
+    { next: "planning", label: "Enviar a planificaci\u00f3n", variant: "primary" },
     { next: "cancelled", label: "Cancelar", variant: "danger" },
   ],
   planning: [
@@ -25,24 +37,79 @@ const TRANSITIONS: Partial<Record<RequestStatus, { next: RequestStatus; label: s
     { next: "cancelled", label: "Cancelar", variant: "danger" },
   ],
   in_transit: [
-    { next: "received", label: "Registrar recepción", variant: "primary" },
+    { next: "received", label: "Registrar recepci\u00f3n", variant: "primary" },
+    { next: "cancelled", label: "Cancelar", variant: "danger" },
   ],
 };
 
-/** Detail modal for a supply request with demo status transitions. */
+const HISTORY_TONE: Record<ApiRequestStatus, string> = {
+  pendiente: "bg-warning-soft text-warning",
+  aprobada: "bg-blue-100 text-blue-700",
+  en_planificacion: "bg-violet-100 text-violet-700",
+  en_transporte: "bg-accent-soft text-accent",
+  recibida: "bg-success-soft text-success",
+  cancelada: "bg-danger-soft text-danger",
+};
+
+/** Detail modal: request data plus persistent, role-gated transitions. */
 export function RequestDetail({
   request,
   onClose,
+  onChanged,
 }: {
   request: SupplyRequest | null;
   onClose: () => void;
+  /** Reload the page data after a successful transition. */
+  onChanged: () => void;
 }) {
-  const { setRequestStatus } = useMockData();
-  if (!request) return null;
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<ApiRequestHistoryEntry[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+
+  const requestId = request !== null ? Number(request.id) : null;
+
+  const loadHistory = useCallback(async () => {
+    if (requestId === null) return;
+    setLoadingHistory(true);
+    try {
+      setHistory(await listRequestHistory(requestId));
+    } catch (err) {
+      setError(apiErrorMessage(err, "No se pudo cargar el historial."));
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, [requestId]);
+
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
+
+  if (request === null) return null;
 
   const totalQty = request.items.reduce((acc, it) => acc + it.quantity, 0);
   const totalWeight = request.items.reduce((acc, it) => acc + it.quantity * it.unitWeightKg, 0);
-  const transitions = TRANSITIONS[request.status] ?? [];
+  const transitions = (TRANSITIONS[request.status] ?? []).filter((tr) =>
+    canTransitionRequest(user, tr.next, request.createdBy),
+  );
+
+  const applyTransition = async (next: RequestStatus) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await transitionRequest(Number(request.id), {
+        to_status: UI_TO_API_STATUS[next],
+      });
+      await loadHistory();
+      onChanged();
+    } catch (err) {
+      setError(apiErrorMessage(err, "No se pudo actualizar el estado."));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Modal
@@ -53,14 +120,15 @@ export function RequestDetail({
       size="lg"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={busy}>
             Cerrar
           </Button>
           {transitions.map((tr) => (
             <Button
               key={tr.next}
               variant={tr.variant}
-              onClick={() => setRequestStatus(request.id, tr.next)}
+              disabled={busy}
+              onClick={() => void applyTransition(tr.next)}
             >
               {tr.label}
             </Button>
@@ -89,13 +157,15 @@ export function RequestDetail({
         </div>
         <div className="rounded-[3px] bg-canvas p-3">
           <p className="text-[10px] uppercase tracking-wide text-ink-soft">Destino</p>
-          <p className="mt-0.5 text-sm font-bold text-ink">Hospital de Nazareth</p>
+          <p className="mt-0.5 text-sm font-bold text-ink">
+            {request.destinationName ?? "Hospital de Nazareth"}
+          </p>
         </div>
       </div>
 
       <div className="mt-4 overflow-hidden rounded-[4px] border border-line">
         <Table>
-          <THead columns={["Código", "Medicamento", "Cantidad", "Peso subtotal"]} />
+          <THead columns={["C\u00f3digo", "Medicamento", "Cantidad", "Peso subtotal"]} />
           <TBody>
             {request.items.map((it) => (
               <TR key={it.medicineId}>
@@ -106,7 +176,7 @@ export function RequestDetail({
               </TR>
             ))}
             {request.items.length === 0 ? (
-              <EmptyRow colSpan={4} message="Solicitud sin ítems." />
+              <EmptyRow colSpan={4} message={"Solicitud sin \u00edtems."} />
             ) : null}
           </TBody>
         </Table>
@@ -118,10 +188,53 @@ export function RequestDetail({
         </p>
       ) : null}
 
+      <div className="mt-5 rounded-[3px] border border-line">
+        <p className="flex items-center gap-1.5 border-b border-line px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
+          <ClipboardList size={12} />
+          {"Historial de estados (auditor\u00eda)"}
+        </p>
+        {loadingHistory ? (
+          <p className="px-3 py-4 text-[11px] text-ink-soft">{"Cargando historial\u2026"}</p>
+        ) : history.length === 0 ? (
+          <p className="px-3 py-4 text-[11px] text-ink-soft">Sin movimientos registrados.</p>
+        ) : (
+          <ul className="max-h-56 overflow-y-auto">
+            {history.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex items-center justify-between gap-3 border-b border-line/50 px-3 py-2 last:border-0"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={`shrink-0 rounded-[2px] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase ${HISTORY_TONE[entry.to_status] ?? ""}`}>
+                    {REQUEST_STATUS[apiStatusToUi[entry.to_status]].label}
+                  </span>
+                  <span className="truncate text-[11px] text-ink-soft">
+                    {entry.from_status === null
+                      ? "Solicitud creada"
+                      : `De ${REQUEST_STATUS[apiStatusToUi[entry.from_status]].label}`}
+                    {entry.notes ? ` \u00b7 ${entry.notes}` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[10px] text-ink-soft">{entry.user_email}</span>
+                  <span className="block font-mono text-[9px] text-slate-400">
+                    {formatDateTime(entry.created_at)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {error ? (
+        <p className="mt-4 rounded-[3px] bg-red-50 px-3 py-2 text-[11px] font-medium text-danger">
+          {error}
+        </p>
+      ) : null}
+
       <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
-        Las transiciones de estado son demostrativas y solo modifican la memoria del
-        navegador. La persistencia y la validación de negocio se implementarán en fases
-        posteriores (ver docs/development/roadmap.md).
+        {"Las transiciones se validan en el backend (409 si el movimiento no es v\u00e1lido) y cada cambio queda registrado en el historial de auditor\u00eda."}
       </p>
     </Modal>
   );
