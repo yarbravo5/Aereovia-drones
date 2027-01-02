@@ -185,6 +185,16 @@ interface MapViewProps {
   interactive?: boolean;
   /** Show the fullscreen control (defaults to the value of `interactive`). */
   allowFullscreen?: boolean;
+  /**
+   * Optional image URL rendered inside the origin marker popup (e.g. a photo
+   * of the origin facility). Falls back to text if it fails to load.
+   */
+  originImage?: string;
+  /**
+   * Optional image URL rendered inside the destination marker popup (e.g. a
+   * photo of the destination facility). Falls back to text if it fails to load.
+   */
+  destinationImage?: string;
   /** Wrapper classes (height must be provided by the parent). */
   className?: string;
 }
@@ -211,6 +221,8 @@ export function MapView({
   traveledTo = null,
   interactive = true,
   allowFullscreen,
+  originImage,
+  destinationImage,
   className = "h-full w-full",
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -419,21 +431,28 @@ export function MapView({
     updateRoute();
 
     // --- Scenario point markers (DOM, immediate — no style dependency) ---
+    const photoCardHtml = (url: string, name: string, caption: string): string =>
+      `<div class="av-photo-card"><img src="${url}" alt="${name}" onerror="this.style.display='none'" /><div class="av-photo-card__caption"><strong>${name}</strong><span>${caption}</span></div></div>`;
+
+    const originPopupHtml = originImage
+      ? photoCardHtml(originImage, origin.name, "Origen del escenario (propuesto)")
+      : `<strong>${origin.name}</strong><br>Origen del escenario (propuesto)`;
+
     new Marker({ element: makeMarkerEl("origin", origin.shortName) })
       .setLngLat(originRef.current)
       .setPopup(
-        new Popup({ offset: 14, closeButton: false }).setHTML(
-          `<strong>${origin.name}</strong><br>Origen del escenario (propuesto)`,
-        ),
+        new Popup({ offset: 14, closeButton: false }).setHTML(originPopupHtml),
       )
       .addTo(map);
+
+    const destinationPopupHtml = destinationImage
+      ? photoCardHtml(destinationImage, destination.name, "Destino del escenario")
+      : `<strong>${destination.name}</strong><br>Destino del escenario`;
 
     new Marker({ element: makeMarkerEl("destination", destination.shortName) })
       .setLngLat(destinationRef.current)
       .setPopup(
-        new Popup({ offset: 14, closeButton: false }).setHTML(
-          `<strong>${destination.name}</strong><br>Destino del escenario`,
-        ),
+        new Popup({ offset: 14, closeButton: false }).setHTML(destinationPopupHtml),
       )
       .addTo(map);
 
@@ -504,7 +523,7 @@ export function MapView({
       map.remove();
       inner.remove();
     };
-  }, [interactive, allowFullscreen, origin, destination]);
+  }, [interactive, allowFullscreen, origin, destination, originImage, destinationImage]);
 
   // Aircraft marker follows the simulated position
   useEffect(() => {

@@ -5,6 +5,7 @@ import { NAV_ITEMS } from "../../routes/navigation";
 import { NOTIFICATIONS } from "../../mocks/users";
 import { formatDateTime } from "../../utils/format";
 import { useAuth } from "../../contexts/AuthContext";
+import { ThemeToggle } from "../common/ThemeToggle";
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "Administrador",
@@ -75,6 +76,8 @@ export function Topbar() {
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+
           {/* Notifications */}
           <div className="relative" ref={notifRef}>
             <button
@@ -89,7 +92,7 @@ export function Topbar() {
               aria-expanded={notifOpen}
             >
               <Bell size={15} strokeWidth={1.9} />
-              <span className="absolute right-0.5 top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-[2px] bg-danger px-0.5 font-mono text-[8px] font-bold text-white">
+              <span className="absolute right-0.5 top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-[2px] bg-danger px-0.5 text-danger-contrast font-mono text-[8px] font-bold">
                 {NOTIFICATIONS.length}
               </span>
             </button>

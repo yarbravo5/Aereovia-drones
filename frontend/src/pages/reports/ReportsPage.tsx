@@ -141,8 +141,8 @@ export default function ReportsPage() {
                 <p className="mt-0.5 text-lg font-bold text-amber-700">{lowStock}</p>
               </div>
               <div className="rounded-[3px] border border-red-200 bg-red-50/60 p-3">
-                <p className="text-[10px] uppercase tracking-wide text-red-700">Agotados</p>
-                <p className="mt-0.5 text-lg font-bold text-red-700">{outStock}</p>
+                <p className="text-[10px] uppercase tracking-wide text-red-600">Agotados</p>
+                <p className="mt-0.5 text-lg font-bold text-red-600">{outStock}</p>
               </div>
             </div>
             <p className="text-[11px] leading-relaxed text-ink-soft">

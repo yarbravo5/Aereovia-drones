@@ -4,12 +4,12 @@ type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type Size = "sm" | "md" | "icon";
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: "border border-accent bg-accent text-white hover:bg-accent/90",
+  primary: "border border-accent bg-accent text-accent-contrast hover:bg-accent/85",
   secondary: "border border-primary bg-primary text-white hover:bg-primary-soft",
   outline:
     "border border-line bg-surface text-ink hover:border-accent hover:text-accent",
   ghost: "border border-transparent text-ink-soft hover:border-line hover:bg-line-soft hover:text-ink",
-  danger: "border border-danger bg-danger text-white hover:bg-danger/90",
+  danger: "border border-danger bg-danger text-danger-contrast hover:bg-danger/85",
 };
 
 const SIZE_CLASSES: Record<Size, string> = {

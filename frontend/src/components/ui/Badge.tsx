@@ -4,17 +4,17 @@ import type { BadgeTone, StatusConfig } from "../../utils/statusMaps";
 const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral: "border-line text-ink-soft",
   info: "border-blue-300 text-blue-700",
-  accent: "border-accent bg-accent text-white",
-  success: "border-emerald-300 text-emerald-700",
+  accent: "border-accent bg-accent text-accent-contrast",
+  success: "border-emerald-300 text-emerald-600",
   warning: "border-amber-300 text-amber-700",
-  danger: "border-red-300 text-red-700",
+  danger: "border-red-300 text-red-600",
   violet: "border-violet-300 text-violet-700",
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
   neutral: "bg-slate-400",
   info: "bg-blue-500",
-  accent: "bg-white",
+  accent: "bg-surface",
   success: "bg-emerald-500",
   warning: "bg-amber-500",
   danger: "bg-red-500",

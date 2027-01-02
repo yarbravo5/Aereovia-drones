@@ -183,7 +183,7 @@ export default function InventoryPage() {
       />
 
       {alerts.length > 0 ? (
-        <div className="mb-4 flex items-center gap-2 rounded-[4px] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11.5px] text-amber-800">
+        <div className="mb-4 flex items-center gap-2 rounded-[4px] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11.5px] text-amber-700">
           <TriangleAlert size={14} className="shrink-0" />
           <span>
             <strong>{alerts.length}</strong>{" alerta(s) de stock calculadas por el backend: "}
@@ -194,7 +194,7 @@ export default function InventoryPage() {
       ) : null}
 
       {error ? (
-        <div className="mb-4 flex flex-col gap-2 rounded-[4px] border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-4 flex flex-col gap-2 rounded-[4px] border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-600 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-medium">{error}</span>
           <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={refreshing}>
             <RefreshCw size={13} />

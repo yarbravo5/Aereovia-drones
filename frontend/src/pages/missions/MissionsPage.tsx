@@ -1,16 +1,29 @@
 import { useMemo, useState } from "react";
-import { Eye, Radar, Search } from "lucide-react";
+import { CalendarClock, CircleCheck, Radar, Search, Waypoints } from "lucide-react";
 import type { Mission, MissionStatus } from "../../types";
 import { useMockData } from "../../contexts/MockDataContext";
-import { MISSION_STATUS } from "../../utils/statusMaps";
-import { formatDate } from "../../utils/format";
 import { PageHeader, DemoBanner } from "../../components/common/PageHeader";
-import { Button } from "../../components/ui/Button";
-import { Input, Select } from "../../components/ui/Input";
-import { EmptyRow, Table, TableWrapper, TBody, TD, THead, TR } from "../../components/ui/Table";
-import { StatusBadge } from "../../components/ui/Badge";
+import { Input } from "../../components/ui/Input";
+import { Card } from "../../components/ui/Card";
 import { StatCard } from "../../components/ui/StatCard";
+import { MissionCard } from "../../components/missions/MissionCard";
 import { MissionDetail } from "../../components/missions/MissionDetail";
+
+const FILTERS: (MissionStatus | "all")[] = [
+  "all",
+  "planned",
+  "in_progress",
+  "completed",
+  "cancelled",
+];
+
+const FILTER_LABEL: Record<MissionStatus | "all", string> = {
+  all: "Todas",
+  planned: "Planificadas",
+  in_progress: "En curso",
+  completed: "Completadas",
+  cancelled: "Canceladas",
+};
 
 export default function MissionsPage() {
   const { missions } = useMockData();
@@ -31,27 +44,36 @@ export default function MissionsPage() {
     });
   }, [missions, search, statusFilter]);
 
-  const completed = missions.filter((m) => m.status === "completed").length;
-  const inProgress = missions.filter((m) => m.status === "in_progress").length;
-  const planned = missions.filter((m) => m.status === "planned").length;
+  const counts = useMemo(() => {
+    const base: Record<MissionStatus | "all", number> = {
+      all: missions.length,
+      planned: 0,
+      in_progress: 0,
+      completed: 0,
+      cancelled: 0,
+    };
+    for (const m of missions) base[m.status] += 1;
+    return base;
+  }, [missions]);
 
   return (
     <div>
       <PageHeader
         title="Misiones de abastecimiento"
-        description="Misiones simuladas registradas sobre la ruta El Tunal → Nazareth (demo)."
+        description={"Misiones simuladas registradas sobre la ruta El Tunal \u2192 Nazareth (demo)."}
       />
 
       <DemoBanner>
-        Misiones ficticias con estados demostrativos. Las creadas desde la planificación
-        de rutas viven solo en la memoria del navegador durante la sesión.
+        {
+          "Misiones ficticias con estados demostrativos. Las creadas desde la planificaci\u00f3n de rutas viven solo en la memoria del navegador durante la sesi\u00f3n."
+        }
       </DemoBanner>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Radar} label="Total misiones" value={missions.length} tone="primary" />
-        <StatCard icon={Radar} label="Completadas" value={completed} tone="success" />
-        <StatCard icon={Radar} label="En curso" value={inProgress} tone="accent" />
-        <StatCard icon={Radar} label="Planificadas" value={planned} tone="warning" />
+        <StatCard icon={Waypoints} label="Total misiones" value={missions.length} tone="primary" />
+        <StatCard icon={CircleCheck} label="Completadas" value={counts.completed} tone="success" />
+        <StatCard icon={Radar} label="En curso" value={counts.in_progress} tone="accent" />
+        <StatCard icon={CalendarClock} label="Planificadas" value={counts.planned} tone="warning" />
       </div>
 
       <div className="mb-4 mt-4 flex flex-wrap items-center gap-2">
@@ -60,66 +82,57 @@ export default function MissionsPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por código, solicitud o aeronave…"
+            placeholder={"Buscar por c\u00f3digo, solicitud o aeronave\u2026"}
             className="pl-9"
           />
         </div>
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as MissionStatus | "all")}
-          className="w-auto min-w-[170px]"
+        <nav
+          className="av-nav-scroll flex gap-1 overflow-x-auto rounded-[4px] border border-line bg-surface p-1.5"
+          aria-label="Filtrar misiones por estado"
         >
-          <option value="all">Todos los estados</option>
-          {(Object.keys(MISSION_STATUS) as MissionStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {MISSION_STATUS[s].label}
-            </option>
-          ))}
-        </Select>
+          {FILTERS.map((f) => {
+            const active = statusFilter === f;
+            return (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setStatusFilter(f)}
+                aria-pressed={active}
+                className={`flex shrink-0 items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
+                  active ? "bg-primary text-white" : "text-ink-soft hover:bg-canvas hover:text-ink"
+                }`}
+              >
+                <span className="whitespace-nowrap">{FILTER_LABEL[f]}</span>
+                <span
+                  className={`font-mono text-[10px] ${active ? "text-white/70" : "text-slate-400"}`}
+                >
+                  {counts[f]}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
-      <TableWrapper>
-        <Table>
-          <THead
-            columns={[
-              "Código",
-              "Solicitud",
-              "Aeronave",
-              "Ruta",
-              "Fecha",
-              "Estado",
-              "Acciones",
-            ]}
-          />
-          <TBody>
-            {filtered.length === 0 ? (
-              <EmptyRow colSpan={7} message="Sin misiones para los filtros aplicados." />
-            ) : (
-              filtered.map((m) => (
-                <TR key={m.id}>
-                  <TD className="font-mono text-xs font-semibold text-accent">{m.code}</TD>
-                  <TD className="font-mono text-xs text-ink-soft">{m.requestCode}</TD>
-                  <TD className="text-xs font-medium text-ink">{m.aircraftModel}</TD>
-                  <TD className="text-xs text-ink-soft">{m.routeLabel}</TD>
-                  <TD className="text-ink-soft">{formatDate(m.createdAt)}</TD>
-                  <TD>
-                    <StatusBadge config={MISSION_STATUS[m.status]} />
-                  </TD>
-                  <TD>
-                    <Button variant="ghost" size="sm" onClick={() => setSelected(m)}>
-                      <Eye size={14} />
-                      Consultar
-                    </Button>
-                  </TD>
-                </TR>
-              ))
-            )}
-          </TBody>
-        </Table>
-      </TableWrapper>
+      {filtered.length === 0 ? (
+        <Card className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-canvas text-ink-soft">
+            <Radar size={20} strokeWidth={1.8} />
+          </span>
+          <p className="font-mono text-[11px] text-ink-soft">
+            Sin misiones para los filtros aplicados.
+          </p>
+        </Card>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {filtered.map((m, i) => (
+            <MissionCard key={m.id} mission={m} index={i} onOpen={setSelected} />
+          ))}
+        </div>
+      )}
 
-      <p className="mt-3 text-xs text-ink-soft">
-        {filtered.length} de {missions.length} misiones (demostración)
+      <p className="mt-4 text-xs text-ink-soft">
+        {`${filtered.length} de ${missions.length} misiones (demostraci\u00f3n) - pulsa una tarjeta para ver el detalle y la l\u00ednea de tiempo`}
       </p>
 
       <MissionDetail mission={selected} onClose={() => setSelected(null)} />

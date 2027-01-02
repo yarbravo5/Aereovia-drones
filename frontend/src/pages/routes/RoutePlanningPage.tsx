@@ -75,17 +75,27 @@ export default function RoutePlanningPage() {
   return (
     <div>
       <PageHeader
-        title="Planificación de rutas"
-        description="Configuración del escenario El Tunal → Hospital de Nazareth con estimaciones de la demo."
+        title={"Planificaci\u00f3n de rutas"}
+        description={"Configuraci\u00f3n del escenario El Tunal \u2192 Hospital de Nazareth con estimaciones de la demo."}
       />
 
       <DemoBanner>
-        La línea dibujada es una ruta geométrica de demostración (tramo recto entre los
-        puntos). NO representa una ruta aérea autorizada ni corredores de vuelo reales.
-        El origen (bodega del Hospital El Tunal) es un escenario propuesto.
+        {
+          "La l\u00ednea dibujada es una ruta geom\u00e9trica de demostraci\u00f3n (tramo recto entre los puntos). NO representa una ruta a\u00e9rea autorizada ni corredores de vuelo reales. El origen (bodega del Hospital El Tunal) es un escenario propuesto."
+        }
       </DemoBanner>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,380px),1fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr,minmax(0,420px)]">
+        <Card className="overflow-hidden">
+          <CardHeader
+            title="Mapa del escenario"
+            description={`${ORIGIN_LOCATION.shortName} \u2192 ${DESTINATION_LOCATION.shortName} \u00b7 ${formatKm(distanceKm)}`}
+          />
+          <div className="h-[420px] w-full sm:h-[520px] lg:h-[640px]">
+            <MapView origin={ORIGIN_LOCATION} destination={DESTINATION_LOCATION} interactive />
+          </div>
+        </Card>
+
         <RoutePlanningPanel
           selectedRequestId={requestId}
           onSelectRequest={handleSelectRequest}
@@ -94,41 +104,47 @@ export default function RoutePlanningPage() {
           onPlanMission={handlePlanMission}
           distanceKm={distanceKm}
         />
-
-        <div className="space-y-4">
-          <Card className="overflow-hidden">
-            <CardHeader
-              title="Mapa del escenario"
-              description={`${ORIGIN_LOCATION.shortName} → ${DESTINATION_LOCATION.shortName} · ${formatKm(distanceKm)}`}
-            />
-            <div className="h-[420px] w-full sm:h-[480px]">
-              <MapView origin={ORIGIN_LOCATION} destination={DESTINATION_LOCATION} interactive />
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Puntos del escenario" description="Coordenadas verificadas y configurables" />
-            <CardContent className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[3px] border border-line p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-soft">Origen (propuesto)</p>
-                <p className="mt-1 text-xs font-semibold text-ink">{ORIGIN_LOCATION.name}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">{ORIGIN_LOCATION.source}</p>
-                <p className="mt-2 font-mono text-[11px] text-accent">
-                  {ORIGIN_LOCATION.lat.toFixed(5)}, {ORIGIN_LOCATION.lng.toFixed(5)}
-                </p>
-              </div>
-              <div className="rounded-[3px] border border-line p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-soft">Destino</p>
-                <p className="mt-1 text-xs font-semibold text-ink">{DESTINATION_LOCATION.name}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">{DESTINATION_LOCATION.source}</p>
-                <p className="mt-2 font-mono text-[11px] text-accent">
-                  {DESTINATION_LOCATION.lat.toFixed(5)}, {DESTINATION_LOCATION.lng.toFixed(5)}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader
+          title="Puntos del escenario"
+          description="Coordenadas verificadas y configurables"
+        />
+        <CardContent className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          <div>
+            <p className="font-mono text-[9px] font-medium uppercase tracking-[0.1em]">
+              <span className="text-ink-soft">Origen</span>
+              <span className="text-warning">{" \u00b7 propuesto"}</span>
+            </p>
+            <p className="mt-1.5 text-xs font-semibold leading-snug text-ink">
+              {ORIGIN_LOCATION.name}
+            </p>
+            <p className="mt-1.5 inline-block rounded-[3px] border border-line/70 bg-canvas/60 px-2 py-0.5 font-mono text-[10px] text-accent">
+              {ORIGIN_LOCATION.lat.toFixed(5)}, {ORIGIN_LOCATION.lng.toFixed(5)}
+            </p>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-ink-soft">
+              {ORIGIN_LOCATION.source}
+            </p>
+          </div>
+
+          <div>
+            <p className="font-mono text-[9px] font-medium uppercase tracking-[0.1em]">
+              <span className="text-ink-soft">Destino</span>
+              <span className="text-success">{" \u00b7 verificado"}</span>
+            </p>
+            <p className="mt-1.5 text-xs font-semibold leading-snug text-ink">
+              {DESTINATION_LOCATION.name}
+            </p>
+            <p className="mt-1.5 inline-block rounded-[3px] border border-line/70 bg-canvas/60 px-2 py-0.5 font-mono text-[10px] text-accent">
+              {DESTINATION_LOCATION.lat.toFixed(5)}, {DESTINATION_LOCATION.lng.toFixed(5)}
+            </p>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-ink-soft">
+              {DESTINATION_LOCATION.source}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       <MissionPlannedModal mission={plannedMission} onClose={() => setPlannedMission(null)} />
     </div>

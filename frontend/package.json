@@ -4,13 +4,16 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "copy:cesium": "node scripts/copy-cesium.mjs",
+    "model:uas": "node scripts/build-uas-model.mjs",
+    "dev": "node scripts/copy-cesium.mjs && vite",
+    "build": "node scripts/copy-cesium.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "axios": "^1.7.9",
+    "cesium": "^1.148.1",
     "lucide-react": "^0.469.0",
     "maplibre-gl": "^6.23.1",
     "react": "^19.0.0",
@@ -21,8 +24,10 @@
     "@tailwindcss/vite": "^4.1.0",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.1.0",
+    "three": "^0.188.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
   }
