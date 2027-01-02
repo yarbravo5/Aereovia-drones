@@ -38,17 +38,17 @@ const TONE_STYLES: Record<
   { panel: string; icon: typeof Info; iconClass: string }
 > = {
   danger: {
-    panel: "border-red-200 bg-red-50 text-red-700",
+    panel: "border-red-200 bg-red-50 text-red-600",
     icon: XCircle,
     iconClass: "text-danger",
   },
   success: {
-    panel: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    panel: "border-emerald-200 bg-emerald-50 text-emerald-600",
     icon: CheckCircle2,
     iconClass: "text-success",
   },
   warning: {
-    panel: "border-amber-200 bg-amber-50 text-amber-800",
+    panel: "border-amber-200 bg-amber-50 text-amber-700",
     icon: AlertTriangle,
     iconClass: "text-warning",
   },

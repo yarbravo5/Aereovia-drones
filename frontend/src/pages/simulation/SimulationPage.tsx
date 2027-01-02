@@ -1,120 +1,73 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Activity, Hospital, Plane, Warehouse } from "lucide-react";
-import type { Aircraft, Mission } from "../../types";
+import { Layers, Radar, Waypoints } from "lucide-react";
+import type { Aircraft, Mission, SupplyRequest } from "../../types";
 import { useMockData } from "../../contexts/MockDataContext";
 import { DESTINATION_LOCATION, ORIGIN_LOCATION } from "../../mocks/locations";
-import { useSimulation } from "../../hooks/useSimulation";
-import type { SimulationStatus } from "../../hooks/useSimulation";
-import { formatClock, formatWeight } from "../../utils/format";
-import { PageHeader, DemoBanner } from "../../components/common/PageHeader";
-import { MapView } from "../../components/common/MapView";
-import { TelemetryPanel, SIM_STATUS_CONFIG } from "../../components/simulation/TelemetryPanel";
-import { SimulationControls } from "../../components/simulation/SimulationControls";
-import { Badge } from "../../components/ui/Badge";
-import { Card, CardHeader } from "../../components/ui/Card";
-import { Select } from "../../components/ui/Input";
+import { useMissionSimulation } from "../../hooks/useMissionSimulation";
+import type { Waypoint } from "../../simulation/MissionSimEngine";
+import { formatWeight } from "../../utils/format";
+import { ControlTopBar } from "../../components/mission-control/ControlTopBar";
+import { MissionInfoPanel } from "../../components/mission-control/MissionInfoPanel";
+import { TelemetryPanel } from "../../components/mission-control/TelemetryPanel";
+import { PlaybackBar } from "../../components/mission-control/PlaybackBar";
+import { SIM_STATE_CONFIG } from "../../components/mission-control/simState";
+import { CesiumScene } from "../../components/mission-control/CesiumScene";
+import type { CesiumSceneHandle, ImageryKind, SceneStatus } from "../../components/mission-control/CesiumScene";
 
 interface LocationState {
   missionId?: string;
 }
 
-/** Fallback cruise speed (km/h) when the mission's aircraft is not in the mock fleet. */
+/** Fallback cruise speed (km/h) when the aircraft is not in the mock fleet. */
 const DEFAULT_CRUISE_SPEED_KMH = 70;
-/** Fallback battery autonomy (minutes) when the mission's aircraft is not in the mock fleet. */
+/** Fallback autonomy (minutes) when the aircraft is not in the mock fleet. */
 const DEFAULT_BATTERY_MINUTES = 60;
 
-function FlightStrip({
-  status,
-  progress,
-  remainingSimSec,
-  aircraftModel,
-}: {
-  status: SimulationStatus;
-  progress: number;
-  remainingSimSec: number;
-  aircraftModel: string;
-}) {
-  const pct = Math.min(100, Math.max(0, progress * 100));
-  const planePos = Math.min(97, Math.max(3, pct));
-  const running = status === "running";
-  const statusConfig = SIM_STATUS_CONFIG[status];
+/** Demo route: two verified waypoints (origin/destination). */
+const ROUTE: Waypoint[] = [
+  { lat: ORIGIN_LOCATION.lat, lng: ORIGIN_LOCATION.lng, name: "Bodega El Tunal" },
+  { lat: DESTINATION_LOCATION.lat, lng: DESTINATION_LOCATION.lng, name: "Hospital de Nazareth" },
+];
 
-  return (
-    <section className="av-card-enter mb-4 overflow-hidden rounded-lg border border-line bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-5 py-3">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-soft">
-          Vuelo simulado · {aircraftModel}
-        </p>
-        <span className="flex items-center gap-2">
-          <span className="rounded-[3px] border border-line bg-surface px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-ink-soft">
-            60×
-          </span>
-          <Badge tone={statusConfig.tone} dot>{statusConfig.label}</Badge>
-        </span>
-      </div>
-
-      <div className="px-5 py-6">
-        <div className="flex items-center gap-3 sm:gap-5">
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-canvas text-primary">
-              <Warehouse size={20} strokeWidth={1.8} />
-            </span>
-            <div className="hidden sm:block">
-              <p className="text-[12.5px] font-semibold leading-tight text-ink">Bodega El Tunal</p>
-              <p className="mt-0.5 text-[10px] text-ink-soft">Origen · Tunjuelito (propuesto)</p>
-            </div>
-          </div>
-
-          <div className="relative h-8 min-w-8 flex-1">
-            <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-line" />
-            <div
-              className="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-success transition-[width] duration-700 ease-linear"
-              style={{ width: `${pct}%` }}
-            />
-            <span
-              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 ease-linear"
-              style={{ left: `${planePos}%` }}
-            >
-              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-md">
-                {running ? (
-                  <span className="absolute inset-0 motion-safe:animate-ping rounded-full bg-primary/25" aria-hidden />
-                ) : null}
-                <Plane size={15} className="relative rotate-90" />
-              </span>
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="text-[12.5px] font-semibold leading-tight text-ink">Hospital de Nazareth</p>
-              <p className="mt-0.5 text-[10px] text-ink-soft">Destino · Vereda Nazareth, Sumapaz</p>
-            </div>
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-canvas text-danger">
-              <Hospital size={20} strokeWidth={1.8} />
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-soft">
-          <span>{Math.round(pct)}% del trayecto</span>
-          <span>
-            {status === "finished"
-              ? pct >= 99.5
-                ? "Trayecto completado"
-                : `Finalizada · ${Math.round(pct)}% del trayecto`
-              : `faltan ${formatClock(remainingSimSec)} (sim.)`}
-          </span>
-        </div>
-      </div>
-    </section>
-  );
+/** Backend connectivity probe: any HTTP response (even 404/405) means online. */
+function useBackendStatus(): boolean | null {
+  const [online, setOnline] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const probe = async () => {
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 4000);
+        const res = await fetch("/api/v1", { signal: controller.signal });
+        window.clearTimeout(timer);
+        if (!cancelled) setOnline(res.ok || res.status === 404 || res.status === 405);
+      } catch {
+        if (!cancelled) setOnline(false);
+      }
+    };
+    void probe();
+    const id = window.setInterval(() => void probe(), 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
+  return online;
 }
 
+const SCENE_STATUS_LABEL: Record<SceneStatus["phase"], string> = {
+  loading: "Cargando terreno e im\u00e1genes\u2026",
+  ready: "Escena 3D lista",
+  imageryFallback: "Capa satelital no disponible \u2014 cartograf\u00eda alternativa activada",
+  terrainLimited: "Terreno limitado \u2014 proveedor de elevaci\u00f3n no disponible",
+};
+
 export default function SimulationPage() {
-  const { missions, aircraft } = useMockData();
+  const { missions, aircraft, requests } = useMockData();
   const location = useLocation();
   const state = location.state as LocationState | null;
+  const backendOnline = useBackendStatus();
 
   const [missionId, setMissionId] = useState<string>(
     () =>
@@ -128,146 +81,199 @@ export default function SimulationPage() {
   const mission = missions.find((m) => m.id === missionId) ?? null;
   const missionAircraft: Aircraft | null =
     aircraft.find((a) => a.id === mission?.aircraftId) ?? null;
+  const request: SupplyRequest | null =
+    requests.find((r) => r.id === mission?.requestId) ?? null;
 
-  const metaChip = (text: string) => (
-    <span className="rounded-md border border-line bg-canvas px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.06em] text-ink">
-      {text}
-    </span>
-  );
+  if (!mission) {
+    return (
+      <div className="mcc-root">
+        <p className="mcc-empty">
+          {"No hay misiones registradas para simular en la demo. Cre\u00e1 una misi\u00f3n desde la planificaci\u00f3n de rutas."}
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <PageHeader
-        title="Simulación de misión"
-        description="Monitoreo del desplazamiento simulado de la aeronave hacia el Hospital de Nazareth."
-      />
-
-      <DemoBanner>
-        <strong>Simulación demostrativa:</strong> la telemetría es ficticia, generada por
-        interpolación sobre la ruta geométrica con escala de tiempo acelerada (60×). No
-        existe conexión con drones físicos, controladores de vuelo ni sistemas reales de
-        navegación.
-      </DemoBanner>
-
-      <Card className="mb-4 p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-[240px] flex-1">
-            <label className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.12em] text-ink-soft">
-              Misión a simular
-            </label>
-            <Select value={missionId} onChange={(e) => setMissionId(e.target.value)}>
-              {missions.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.code} · {m.aircraftModel} · {m.routeLabel}
-                </option>
-              ))}
-            </Select>
-          </div>
-          {mission ? (
-            <div className="flex flex-wrap gap-2">
-              {metaChip(`Solicitud ${mission.requestCode}`)}
-              {metaChip(mission.aircraftModel)}
-              {metaChip(`Carga ${formatWeight(mission.payloadKg)}`)}
-            </div>
-          ) : null}
+    <div className="space-y-3">
+      <div className="mcc-selector items-center gap-3">
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-accent/30 bg-accent/10 text-accent"
+          aria-hidden
+        >
+          <Radar size={16} strokeWidth={1.9} />
+        </span>
+        <div className="min-w-[240px] flex-1">
+          <label
+            htmlFor="mcc-mission-select"
+            className="mb-1 block font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-soft"
+          >
+            {'Misi\u00f3n a simular'}
+          </label>
+          <select
+            id="mcc-mission-select"
+            className="mcc-select h-10 w-full text-[13px] font-semibold"
+            value={missionId}
+            onChange={(e) => setMissionId(e.target.value)}
+          >
+            {missions.map((m) => (
+              <option key={m.id} value={m.id}>
+                {`${m.code} \u00b7 ${m.aircraftModel} \u00b7 ${m.routeLabel}`}
+              </option>
+            ))}
+          </select>
         </div>
-      </Card>
+        <div className="hidden flex-wrap items-center gap-1.5 md:flex">
+          <span className="mcc-chip">{`Solicitud ${mission.requestCode}`}</span>
+          <span className="mcc-chip">{mission.aircraftModel}</span>
+          <span className="mcc-chip">{`Carga ${formatWeight(mission.payloadKg)}`}</span>
+        </div>
+      </div>
 
-      {mission ? (
-        <MissionSimulator key={mission.id} mission={mission} aircraft={missionAircraft} />
-      ) : (
-        <Card>
-          <div className="flex flex-col items-center gap-2 p-10 text-center">
-            <Activity size={22} className="text-ink-soft" />
-            <p className="text-sm text-ink-soft">
-              No hay misiones registradas para simular en la demo.
-            </p>
-          </div>
-        </Card>
-      )}
+      <MissionControlCenter
+        key={mission.id}
+        mission={mission}
+        aircraft={missionAircraft}
+        request={request}
+        backendOnline={backendOnline}
+      />
     </div>
   );
 }
 
-function MissionSimulator({ mission, aircraft }: { mission: Mission; aircraft: Aircraft | null }) {
-  const sim = useSimulation({
-    origin: ORIGIN_LOCATION,
-    destination: DESTINATION_LOCATION,
-    distanceKm: mission.distanceKm,
-    cruiseSpeedKmh: aircraft?.cruiseSpeedKmh ?? DEFAULT_CRUISE_SPEED_KMH,
-    autonomyMin: aircraft?.autonomyMin ?? DEFAULT_BATTERY_MINUTES,
+function MissionControlCenter({
+  mission,
+  aircraft,
+  request,
+  backendOnline,
+}: {
+  mission: Mission;
+  aircraft: Aircraft | null;
+  request: SupplyRequest | null;
+  backendOnline: boolean | null;
+}) {
+  const { setMissionStatus } = useMockData();
+  const [follow, setFollow] = useState(false);
+  const [imageryKind, setImageryKind] = useState<ImageryKind>("satellite");
+  const [sceneStatus, setSceneStatus] = useState<SceneStatus>({ phase: "loading" });
+  const sceneRef = useRef<CesiumSceneHandle | null>(null);
+  const terrainSamplerRef = useRef<{ sample: (lat: number, lng: number) => number }>({
+    sample: () => 0,
   });
 
-  const aircraftVisible = sim.status !== "idle";
-  const remainingSimSec = Math.max(0, sim.totalSimSec - sim.elapsedSimSec);
+  const { engine, snapshot } = useMissionSimulation({
+    route: ROUTE,
+    cruiseSpeedKmh: aircraft?.cruiseSpeedKmh ?? DEFAULT_CRUISE_SPEED_KMH,
+    autonomyMin: aircraft?.autonomyMin ?? DEFAULT_BATTERY_MINUTES,
+    payloadKg: mission.payloadKg,
+    groundElevationM: (lat, lng) => terrainSamplerRef.current.sample(lat, lng),
+    speedScale: 60,
+  });
+
+  const stateConfig = SIM_STATE_CONFIG[snapshot.state];
+  const completed = snapshot.state === "completed";
+  const running = snapshot.state === "running";
+
+  // Arrival is reflected in the existing mission entity (mock context).
+  useEffect(() => {
+    if (
+      snapshot.state === "completed" &&
+      (mission.status === "in_progress" || mission.status === "planned")
+    ) {
+      setMissionStatus(mission.id, "completed");
+    }
+  }, [snapshot.state, mission.id, mission.status, setMissionStatus]);
+
+  const statusChip =
+    sceneStatus.phase === "ready" ? null : (
+      <div
+        className={`mcc-scene-status ${
+          sceneStatus.phase === "loading" ? "mcc-scene-status--loading" : "mcc-scene-status--warn"
+        }`}
+      >
+        {sceneStatus.phase === "loading" ? <span className="mcc-spinner" aria-hidden /> : null}
+        {SCENE_STATUS_LABEL[sceneStatus.phase]}
+      </div>
+    );
 
   return (
-    <div>
-      <FlightStrip
-        status={sim.status}
-        progress={sim.progress}
-        remainingSimSec={remainingSimSec}
-        aircraftModel={mission.aircraftModel}
+    <div className="mcc-root">
+      <ControlTopBar
+        missionCode={mission.code}
+        simLabel={stateConfig.label}
+        simCls={stateConfig.cls}
+        backendOnline={backendOnline}
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,380px),1fr] lg:items-start">
-        <div className="space-y-4">
-          <TelemetryPanel
-            status={sim.status}
-            progress={sim.progress}
-            distanceTraveledKm={sim.distanceTraveledKm}
-            distanceRemainingKm={sim.distanceRemainingKm}
-            totalDistanceKm={mission.distanceKm}
-            cruiseSpeedKmh={aircraft?.cruiseSpeedKmh ?? DEFAULT_CRUISE_SPEED_KMH}
-            elapsedSimSec={sim.elapsedSimSec}
-            totalSimSec={sim.totalSimSec}
-            batteryPct={sim.batteryPct}
-            signalPct={sim.signalPct}
-            payloadKg={mission.payloadKg}
-          />
-          <SimulationControls
-            status={sim.status}
-            onStart={sim.start}
-            onPause={sim.pause}
-            onResume={sim.resume}
-            onFinish={sim.finish}
-            onReset={sim.reset}
-          />
+
+      <div className="grid gap-3 xl:grid-cols-[320px,minmax(0,1fr),340px]">
+        <div className="space-y-3">
+          <MissionInfoPanel mission={mission} aircraft={aircraft} request={request} />
+
+          <PlaybackBar engine={engine} snapshot={snapshot} />
         </div>
 
-        <Card className="overflow-hidden">
-          <CardHeader
-            title="Monitoreo en mapa"
-            description={`${ORIGIN_LOCATION.shortName} → ${DESTINATION_LOCATION.shortName}`}
-            action={
-              sim.status === "finished" ? (
-                <span className="rounded-[3px] border border-emerald-300 bg-surface px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-emerald-700">
-                  Misión finalizada (demo)
-                </span>
-              ) : null
-            }
+        <div className="mcc-map h-[420px] sm:h-[500px] xl:h-[560px]">
+          <CesiumScene
+            route={ROUTE}
+            aircraftLabel={mission.aircraftModel}
+            getSnapshot={() => engine.getSnapshot()}
+            subscribe={(listener) => engine.subscribe(listener)}
+            running={running}
+            follow={follow}
+            onReady={() => engine.prepare()}
+            onStatus={setSceneStatus}
+            terrainSamplerRef={terrainSamplerRef}
+            sceneRef={sceneRef}
           />
-          <div className="h-[28rem] w-full sm:h-[32rem]">
-            <MapView
-              origin={ORIGIN_LOCATION}
-              destination={DESTINATION_LOCATION}
-              aircraftPosition={aircraftVisible ? sim.position : null}
-              aircraftLabel={mission.aircraftModel}
-              aircraftTelemetry={
-                aircraftVisible && aircraft
-                  ? {
-                      batteryPct: sim.batteryPct,
-                      signalPct: sim.signalPct,
-                      speedKmh: aircraft.cruiseSpeedKmh,
-                    }
-                  : null
-              }
-              traveledTo={aircraftVisible ? sim.position : null}
-              interactive
-            />
+
+          <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFollow((prev) => !prev)}
+              aria-pressed={follow}
+              className={`mcc-map-btn ${follow ? "mcc-map-btn--active" : ""}`}
+            >
+              <Radar size={13} aria-hidden />
+              {follow ? "Siguiendo aeronave" : "Seguir aeronave"}
+            </button>
+            <button
+              type="button"
+              onClick={() => sceneRef.current?.flyToOverview()}
+              className="mcc-map-btn"
+            >
+              <Waypoints size={13} aria-hidden />
+              Vista general
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = sceneRef.current?.toggleImagery();
+                if (next) setImageryKind(next);
+              }}
+              className="mcc-map-btn"
+            >
+              <Layers size={13} aria-hidden />
+              {imageryKind === "satellite" ? "Sat\u00e9lite" : "Cartogr\u00e1fico"}
+            </button>
           </div>
-        </Card>
+
+          {statusChip}
+
+          {completed ? (
+            <div className="mcc-arrival">
+              {'MISI\u00d3N COMPLETADA \u00b7 Llegada simulada al Hospital de Nazareth'}
+            </div>
+          ) : null}
+        </div>
+
+                <TelemetryPanel snapshot={snapshot} />
       </div>
+
+
+      <p className="mt-2 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-ink-soft">
+        {'Escenario acad\u00e9mico \u00b7 misiones y telemetr\u00eda simuladas \u00b7 sin autorizaci\u00f3n de vuelo \u00b7 no demuestra viabilidad de operaciones a\u00e9reas reales'}
+      </p>
     </div>
   );
 }

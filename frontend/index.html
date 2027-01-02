@@ -15,7 +15,18 @@
       rel="stylesheet"
     />
     <title>Aereovía · Abastecimiento de Medicamentos con Drones</title>
-  </head>
+    <script>
+    // Theme boot: apply the stored light/dark choice before first paint.
+    (function () {
+      try {
+        if (localStorage.getItem("aereovia-theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {
+        /* storage unavailable: default light */
+      }
+    })();
+  </script></head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

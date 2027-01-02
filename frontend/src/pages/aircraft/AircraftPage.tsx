@@ -94,7 +94,7 @@ export default function AircraftPage() {
                 <div
                   className={`mt-4 rounded-[3px] border px-3 py-2 text-[11px] leading-relaxed ${
                     coversRoute
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-600"
                       : "border-amber-200 bg-amber-50 text-amber-700"
                   }`}
                 >

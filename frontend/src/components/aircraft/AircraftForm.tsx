@@ -101,7 +101,7 @@ export function AircraftForm({ open, onClose }: { open: boolean; onClose: () => 
           <Textarea value={form.notes} onChange={set("notes")} placeholder="Observaciones técnicas (opcional)…" />
         </Field>
       </div>
-      <p className="mt-4 rounded-[3px] bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+      <p className="mt-4 rounded-[3px] bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-700">
         Modelo y especificaciones ficticios para la demostración. No representan
         aeronaves reales ni capacidades certificadas.
       </p>
